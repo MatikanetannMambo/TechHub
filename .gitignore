@@ -5,3 +5,4 @@ config/database.local.php
 *CREDENTIALS*.txt
 *.sql
 !database/schema.sql
+!database/migrations/*.sql
