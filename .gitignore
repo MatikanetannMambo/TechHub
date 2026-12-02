@@ -1,0 +1,7 @@
+# Local environment and database credentials
+.env
+.env.local
+config/database.local.php
+*CREDENTIALS*.txt
+*.sql
+!database/schema.sql

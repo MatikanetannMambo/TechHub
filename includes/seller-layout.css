@@ -1,0 +1,49 @@
+@import url("site-typography.css?v=6");
+
+body { min-height: 100vh; background: #f5f3ef; color: #222; }
+.sidebar { width: 220px !important; flex: 0 0 220px; min-height: 100vh; background: #0b4938 !important; border-right: 1px solid #083c2f; }
+.sidebar .logo, .logo { color: #fff !important; border-bottom: 1px solid rgba(255,255,255,.16) !important; }
+.sidebar-nav { padding: 20px 0; }
+.sidebar-nav a { display: block; padding: 12px 24px; border-left: 3px solid transparent; color: #e2ece6; font-size: 14px; text-decoration: none; }
+.sidebar-nav a:hover { background: rgba(255,255,255,.1); color: #fff; }
+.sidebar-nav a.active { border-left-color: #a8d5b9; background: #17664f; color: #fff; font-weight: bold; }
+.main-content, .main { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.topbar { min-height: 54px; padding: 16px 40px !important; border-bottom: 0; background: #0b4938; }
+.topbar .home-link, .topbar .logout { color: #fff; text-decoration: none; }
+.topbar .logout { color: #f2c766; }
+.content-area, .content { width: 100%; max-width: 1200px; margin: 0 auto; padding: 36px 40px 48px !important; flex: 1; }
+.content-area h1, .content h1 { color: #1f3d2b; }
+.tab, .tabs .tab { border-color: #d6e4dc; border-radius: 4px; color: #1f3d2b; }
+.tab:hover, .tabs .tab:hover { border-color: #2e8b57; background: #e6f2ec; }
+.tab.active, .tabs .tab.active { border-color: #17664f; background: #17664f; color: #fff; }
+.card, .table-card, .order-card, .dash-card, .form-card, .panel { border-radius: 6px; }
+table thead, table thead tr { background: #0b4938; color: #fff; }
+.btn, button, .order-card button { border-color: #17664f; background: #17664f; color: #fff; }
+.btn:hover, button:hover, .order-card button:hover { background: #0b4938; }
+.sidebar-nav a, .sidebar-nav a.active { border-radius: 0; }
+.seller-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 32px; margin-top: auto; padding: 36px 40px; background: #1f3d2b; color: #fff; }
+.seller-footer-section { min-width: 120px; }
+.seller-footer h2 { margin: 0 0 12px; font-size: 13px; }
+.seller-footer a, .seller-footer-static { display: block; margin-bottom: 7px; color: #cfd8d2; font-size: 12px; text-decoration: none; }
+.seller-footer a:hover { color: #fff; text-decoration: underline; }
+.seller-footer .social-media-links { display: block; }
+.seller-footer .seller-footer-learn { display: inline-block; padding: 10px 18px; border-radius: 4px; background: #f0a500; color: #1f3d2b; font-size: 13px; font-weight: bold; }
+.seller-footer .seller-footer-learn:hover { background: #ffc02e; color: #1f3d2b; text-decoration: none; }
+@media (max-width: 800px) {
+  body { display: block !important; }
+  .sidebar { width: 100% !important; min-height: 0; }
+  .main-content, .main { min-height: 0; }
+  .sidebar-nav { display: flex; flex-wrap: wrap; gap: 2px; padding: 8px; }
+  .sidebar-nav a { padding: 9px 12px; border-left: 0; }
+  .sidebar-nav a.active { border-left: 0; }
+  .tabs { flex-wrap: wrap; }
+  .dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .table-card { overflow-x: auto; }
+  .topbar { padding: 14px 18px !important; }
+  .content-area, .content { padding: 26px 18px 36px !important; }
+  .seller-footer { padding: 28px 18px; }
+}
+
+@media (max-width: 480px) {
+  .dash-grid { grid-template-columns: 1fr; }
+}
