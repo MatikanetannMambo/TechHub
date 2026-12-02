@@ -3,8 +3,9 @@
  * CLI-only account provisioning utility.
  *
  * Usage:
- *   php scripts/create-account.php --role=admin --name="TechHub Admin" --email="admin@techhub.local" --password="StrongPassword123"
- *   php scripts/create-account.php --role=seller --name="TechnoHub Pro" --email="seller@techhub.local" --password="StrongPassword123" --shop="TechnoHub Pro"
+ *   php scripts/create-account.php --role=admin --name="TechHub Admin" --email="admin@techhub.local" --password-stdin
+ *   php scripts/create-account.php --role=seller --name="TechnoHub Pro" --email="seller@techhub.local" --shop="TechnoHub Pro" --password-stdin
+ *   (Also supports --password-file=path or --password="...", though --password-stdin avoids shell mangling of special characters.)
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -15,12 +16,25 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/auth.php';
 
-$options = getopt('', ['role:', 'name:', 'email:', 'password:', 'shop::']);
+$options = getopt('', ['role:', 'name:', 'email:', 'password::', 'password-stdin', 'password-file::', 'shop::']);
 
 $role = (string) ($options['role'] ?? '');
 $name = trim((string) ($options['name'] ?? ''));
 $email = normalize_email((string) ($options['email'] ?? ''));
-$password = (string) ($options['password'] ?? '');
+$password = '';
+if (array_key_exists('password-stdin', $options)) {
+    $rawStdin = stream_get_contents(STDIN);
+    $password = $rawStdin !== false ? rtrim($rawStdin, "\r\n") : '';
+} elseif (isset($options['password-file']) && is_string($options['password-file'])) {
+    if (!is_file($options['password-file'])) {
+        fwrite(STDERR, "Password file not found.\n");
+        exit(1);
+    }
+    $rawFile = file_get_contents($options['password-file']);
+    $password = $rawFile !== false ? rtrim($rawFile, "\r\n") : '';
+} else {
+    $password = (string) ($options['password'] ?? '');
+}
 $shopName = trim((string) ($options['shop'] ?? $name));
 
 if (!in_array($role, ['buyer', 'seller', 'admin'], true)) {
