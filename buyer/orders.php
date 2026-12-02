@@ -18,6 +18,9 @@ foreach ($rawOrders as $row) {
     'total' => (float) $row['total_amount'],
     'status' => ucfirst((string) $row['status']),
     'raw_status' => (string) $row['status'],
+    'payment_method' => payment_method_label((string) ($row['payment_method'] ?? 'cod')),
+    'payment_status' => payment_status_label((string) ($row['payment_status'] ?? 'awaiting_collection')),
+    'payment_reference' => (string) ($row['payment_reference'] ?? ''),
     'seller' => $row['shop_name'] ?: $row['seller_name'],
   ];
 }
@@ -104,7 +107,7 @@ $justPlaced = isset($_GET['placed']) && $_GET['placed'] === '1';
       <div class="order-row">
         <div class="order-info">
           <strong><?php echo e($o['code']); ?> · <?php echo (int) $o['items']; ?> item<?php echo $o['items'] === 1 ? '' : 's'; ?> (<?php echo e($o['seller']); ?>)</strong>
-          <span><?php echo e($o['date']); ?> · ₱<?php echo number_format($o['total']); ?></span>
+          <span><?php echo e($o['date']); ?> · ₱<?php echo number_format($o['total']); ?> · <?php echo e($o['payment_method']); ?> · <?php echo e($o['payment_status']); ?><?php if ($o['payment_reference'] !== ''): ?> · Ref: <?php echo e($o['payment_reference']); ?><?php endif; ?></span>
         </div>
         <?php
           $badgeClass = 'badge-placed';
@@ -137,7 +140,7 @@ $justPlaced = isset($_GET['placed']) && $_GET['placed'] === '1';
           <?php endforeach; ?>
         <?php endif; ?>
       </div>
-      <p class="track-note">Current: <?php echo e($trackedOrder['status']); ?> · Seller: <?php echo e($trackedOrder['seller']); ?></p>
+      <p class="track-note">Current: <?php echo e($trackedOrder['status']); ?> · Seller: <?php echo e($trackedOrder['seller']); ?> · Payment: <?php echo e($trackedOrder['payment_method']); ?> (<?php echo e($trackedOrder['payment_status']); ?>)<?php if ($trackedOrder['payment_reference'] !== ''): ?> · Ref: <?php echo e($trackedOrder['payment_reference']); ?><?php endif; ?></p>
     </div>
     <?php endif; ?>
 

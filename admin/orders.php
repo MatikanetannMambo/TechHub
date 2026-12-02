@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/guards.php';
 require_once __DIR__ . '/../includes/services/admin-service.php';
+require_once __DIR__ . '/../includes/services/order-service.php';
 $currentUser = require_role('admin');
 $activeAdminPage = 'orders';
 
@@ -43,13 +44,14 @@ foreach ($orders as $o) {
 <?php if ($error): ?><div class="admin-notice" role="alert"><?php echo e($error); ?></div><?php endif; ?>
 <h2 style="margin:0 0 12px;font-size:17px;">View orders</h2>
 <div class="admin-table-wrap"><table class="admin-table">
-<thead><tr><th>Order</th><th>Buyer</th><th>Status</th><th>Action</th></tr></thead>
+<thead><tr><th>Order</th><th>Buyer</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead>
 <tbody>
-<?php if (!$orders): ?><tr><td colspan="4">No orders have been placed yet.</td></tr><?php endif; ?>
+<?php if (!$orders): ?><tr><td colspan="5">No orders have been placed yet.</td></tr><?php endif; ?>
 <?php foreach ($orders as $order): ?>
 <tr>
   <td><?php echo e($order['order_number']); ?></td>
   <td><?php echo e($order['buyer_name']); ?></td>
+  <td><?php echo e(payment_method_label((string) ($order['payment_method'] ?? 'cod'))); ?> · <?php echo e(payment_status_label((string) ($order['payment_status'] ?? 'awaiting_collection'))); ?></td>
   <td><span class="admin-badge<?php echo $order['status'] === 'placed' ? ' pending' : ''; ?>"><?php echo e(ucfirst($order['status'])); ?></span></td>
   <td><a class="admin-link" href="<?php echo url('admin/orders.php?order=' . urlencode($order['order_number']) . '#order-details'); ?>">View details →</a></td>
 </tr>
@@ -66,6 +68,11 @@ foreach ($orders as $o) {
     <p><strong>Seller:</strong> <?php echo e($selectedOrder['shop_name'] ?: $selectedOrder['seller_name']); ?></p>
     <p><strong>Date:</strong> <?php echo e(date('M d, Y', strtotime((string) $selectedOrder['created_at']))); ?></p>
     <p><strong>Recorded Total:</strong> ₱<?php echo number_format((float) $selectedOrder['total_amount']); ?></p>
+    <p><strong>Payment Method:</strong> <?php echo e(payment_method_label((string) ($selectedOrder['payment_method'] ?? 'cod'))); ?></p>
+    <p><strong>Payment Status:</strong> <?php echo e(payment_status_label((string) ($selectedOrder['payment_status'] ?? 'awaiting_collection'))); ?></p>
+    <?php if (!empty($selectedOrder['payment_reference'])): ?>
+      <p><strong>Mock Transaction Ref:</strong> <?php echo e($selectedOrder['payment_reference']); ?></p>
+    <?php endif; ?>
   </section>
   <section class="admin-detail-panel">
     <h2>Update status</h2>

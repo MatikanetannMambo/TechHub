@@ -21,12 +21,15 @@ $recipientName = (string) $currentUser['full_name'];
 $recipientPhone = (string) ($currentUser['phone'] ?? '');
 $deliveryAddress = (string) ($currentUser['address'] ?? '');
 $buyerNote = '';
+$paymentMethod = 'cod';
 
 if (is_post()) {
   $recipientName = trim((string) ($_POST['recipient_name'] ?? ''));
   $recipientPhone = trim((string) ($_POST['recipient_phone'] ?? ''));
   $deliveryAddress = trim((string) ($_POST['delivery_address'] ?? ''));
   $buyerNote = trim((string) ($_POST['buyer_note'] ?? ''));
+  $paymentMethod = trim((string) ($_POST['payment_method'] ?? 'cod'));
+  $mockOutcome = trim((string) ($_POST['mock_outcome'] ?? 'success'));
   $cartJson = (string) ($_POST['cart_json'] ?? '{}');
   $cartMap = json_decode($cartJson, true);
 
@@ -42,18 +45,18 @@ if (is_post()) {
       'recipient_phone' => $recipientPhone,
       'delivery_address' => $deliveryAddress,
       'buyer_note' => $buyerNote,
+      'payment_method' => $paymentMethod,
+      'mock_outcome' => $mockOutcome,
     ]);
+    unset($_SESSION['_checkout_token']);
     if ($result['ok']) {
-      unset($_SESSION['_checkout_token']);
-      set_flash('buyer_order_notice', 'Order placed (' . implode(', ', $result['order_numbers']) . ').');
+      set_flash('buyer_order_notice', 'Order placed (' . implode(', ', $result['order_numbers']) . ' — ' . payment_status_label((string) $result['payment_status']) . ').');
       redirect('buyer/orders.php?placed=1');
     }
     $error = $result['error'];
   }
 }
-if (empty($_SESSION['_checkout_token'])) {
-  $_SESSION['_checkout_token'] = bin2hex(random_bytes(16));
-}
+$_SESSION['_checkout_token'] = bin2hex(random_bytes(16));
 $checkoutToken = (string) $_SESSION['_checkout_token'];
 ?>
 <!DOCTYPE html>
@@ -79,6 +82,22 @@ $checkoutToken = (string) $_SESSION['_checkout_token'];
   .notice-error { background: #fbeaea; color: #c9302c; border: 1px solid #f5c6cb; padding: 12px 14px; border-radius: 5px; font-size: 13px; margin-bottom: 18px; }
   .btn-checkout { background-color: #1f3d2b; color: #fff; border: none; padding: 12px 24px; border-radius: 4px; font-size: 14px; font-weight: bold; cursor: pointer; }
   .btn-secondary { display: inline-block; border: 1px solid #2e8b57; color: #2e8b57; padding: 11px 20px; border-radius: 4px; font-size: 13px; font-weight: bold; text-decoration: none; margin-left: 10px; }
+  .payment-group { margin: 20px 0; }
+  .payment-group-title { font-size: 14px; font-weight: bold; margin-bottom: 10px; color: #1f3d2b; }
+  .payment-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .payment-option { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; cursor: pointer; transition: border-color .15s, background .15s; }
+  .payment-option input { width: auto; margin-top: 3px; }
+  .payment-option.is-selected { border-color: #2e8b57; background: #e6f2ec; }
+  .payment-option strong { display: block; font-size: 13px; color: #222; }
+  .payment-option small { display: block; font-size: 11px; color: #666; margin-top: 2px; line-height: 1.4; }
+  .mock-panel { display: none; margin-top: 18px; padding: 18px; border: 1px solid #b8dcc8; border-radius: 6px; background: #f4faf7; }
+  .mock-panel.is-visible { display: block; }
+  .mock-panel h3 { font-size: 15px; color: #1f3d2b; margin-bottom: 6px; }
+  .mock-panel p { font-size: 12px; color: #444; line-height: 1.5; margin-bottom: 14px; }
+  .mock-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn-mock-fail { background: #c9302c; color: #fff; border: none; padding: 10px 16px; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
+  .btn-mock-cancel { background: #fff; color: #333; border: 1px solid #ccc; padding: 10px 16px; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
+  @media (max-width: 640px) { .wrapper { padding: 20px 18px; } .btn-secondary { margin-left: 0; margin-top: 10px; } }
 </style>
 </head>
 <body>
@@ -86,7 +105,7 @@ $checkoutToken = (string) $_SESSION['_checkout_token'];
   <main class="wrapper">
     <p class="breadcrumb">Home / Cart / Checkout</p>
     <h1 class="page-title">Checkout</h1>
-    <p class="page-sub">Confirm your delivery details to place your order. No payment is collected on this site.</p>
+    <p class="page-sub">Confirm your delivery details and select a payment method. Online payment methods are simulated (no real money is collected).</p>
     <?php if ($error !== ''): ?><div class="notice-error" role="alert"><?php echo e($error); ?></div><?php endif; ?>
 
     <section class="checkout-card" aria-label="Order summary">
@@ -99,6 +118,7 @@ $checkoutToken = (string) $_SESSION['_checkout_token'];
         <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
         <input type="hidden" name="checkout_token" value="<?php echo e($checkoutToken); ?>">
         <input type="hidden" name="cart_json" id="cart-json-input" value="{}">
+        <input type="hidden" name="mock_outcome" id="mock-outcome-input" value="success">
         <div class="field">
           <label for="recipient_name">Recipient Name</label>
           <input id="recipient_name" name="recipient_name" type="text" value="<?php echo e($recipientName); ?>" required>
@@ -115,8 +135,44 @@ $checkoutToken = (string) $_SESSION['_checkout_token'];
           <label for="buyer_note">Order Note (optional)</label>
           <input id="buyer_note" name="buyer_note" type="text" value="<?php echo e($buyerNote); ?>">
         </div>
-        <button class="btn-checkout" type="submit" id="place-order-btn">Place Order →</button>
-        <a class="btn-secondary" href="<?php echo htmlspecialchars(url('buyer/cart.php'), ENT_QUOTES, 'UTF-8'); ?>">← Back to cart</a>
+        <div class="payment-group">
+          <p class="payment-group-title">Payment Method</p>
+          <div class="payment-options" id="payment-options">
+            <label class="payment-option<?php echo $paymentMethod === 'cod' ? ' is-selected' : ''; ?>">
+              <input type="radio" name="payment_method" value="cod"<?php echo $paymentMethod === 'cod' ? ' checked' : ''; ?>>
+              <span><strong>Cash on Delivery (COD)</strong><small>Pay upon delivery. Status: Awaiting collection.</small></span>
+            </label>
+            <label class="payment-option<?php echo $paymentMethod === 'card_visa' ? ' is-selected' : ''; ?>">
+              <input type="radio" name="payment_method" value="card_visa"<?php echo $paymentMethod === 'card_visa' ? ' checked' : ''; ?>>
+              <span><strong>Visa (Mock Only)</strong><small>Simulated card confirmation. No card number needed.</small></span>
+            </label>
+            <label class="payment-option<?php echo $paymentMethod === 'card_mastercard' ? ' is-selected' : ''; ?>">
+              <input type="radio" name="payment_method" value="card_mastercard"<?php echo $paymentMethod === 'card_mastercard' ? ' checked' : ''; ?>>
+              <span><strong>Mastercard (Mock Only)</strong><small>Simulated card confirmation. No card number needed.</small></span>
+            </label>
+            <label class="payment-option<?php echo $paymentMethod === 'ewallet_gcash' ? ' is-selected' : ''; ?>">
+              <input type="radio" name="payment_method" value="ewallet_gcash"<?php echo $paymentMethod === 'ewallet_gcash' ? ' checked' : ''; ?>>
+              <span><strong>GCash (Mock Only)</strong><small>Simulated e-wallet confirmation. No PIN/OTP needed.</small></span>
+            </label>
+            <label class="payment-option<?php echo $paymentMethod === 'ewallet_maya' ? ' is-selected' : ''; ?>">
+              <input type="radio" name="payment_method" value="ewallet_maya"<?php echo $paymentMethod === 'ewallet_maya' ? ' checked' : ''; ?>>
+              <span><strong>Maya (Mock Only)</strong><small>Simulated e-wallet confirmation. No PIN/OTP needed.</small></span>
+            </label>
+          </div>
+        </div>
+        <div class="mock-panel" id="mock-payment-panel" aria-live="polite">
+          <h3>Simulated Payment Confirmation — <span id="mock-method-label"></span></h3>
+          <p><strong>Notice:</strong> This is a simulated payment flow. No real money is collected and no real card numbers, PINs, or OTPs are requested. Choose a reproducible test outcome below:</p>
+          <div class="mock-actions">
+            <button type="button" class="btn-checkout" data-mock-submit="success">Confirm Simulated Payment (Success)</button>
+            <button type="button" class="btn-mock-fail" data-mock-submit="failed">Simulate Payment Failure</button>
+            <button type="button" class="btn-mock-cancel" data-mock-submit="cancelled">Cancel Payment</button>
+          </div>
+        </div>
+        <div style="margin-top:18px;" id="primary-checkout-actions">
+          <button class="btn-checkout" type="submit" id="place-order-btn">Place Order →</button>
+          <a class="btn-secondary" href="<?php echo htmlspecialchars(url('buyer/cart.php'), ENT_QUOTES, 'UTF-8'); ?>">← Back to cart</a>
+        </div>
       </form>
     </section>
   </main>
@@ -163,6 +219,50 @@ $checkoutToken = (string) $_SESSION['_checkout_token'];
       subtotalEl.textContent = '₱' + total.toLocaleString('en-PH');
       hiddenInput.value = JSON.stringify(validCart);
       var formEl = document.getElementById('checkout-form');
+      var mockPanel = document.getElementById('mock-payment-panel');
+      var mockLabel = document.getElementById('mock-method-label');
+      var mockOutcomeInput = document.getElementById('mock-outcome-input');
+      var primaryActions = document.getElementById('primary-checkout-actions');
+      var methodNames = {
+        cod: 'Cash on Delivery (COD)',
+        card_visa: 'Visa (Mock)',
+        card_mastercard: 'Mastercard (Mock)',
+        ewallet_gcash: 'GCash (Mock)',
+        ewallet_maya: 'Maya (Mock)'
+      };
+      function syncPaymentUI() {
+        var selected = formEl ? formEl.querySelector('input[name="payment_method"]:checked') : null;
+        var val = selected ? selected.value : 'cod';
+        document.querySelectorAll('#payment-options .payment-option').forEach(function (opt) {
+          var inp = opt.querySelector('input');
+          opt.classList.toggle('is-selected', Boolean(inp && inp.checked));
+        });
+        if (val !== 'cod') {
+          mockLabel.textContent = methodNames[val] || val;
+          mockPanel.classList.add('is-visible');
+          primaryActions.style.display = 'none';
+        } else {
+          mockOutcomeInput.value = 'success';
+          mockPanel.classList.remove('is-visible');
+          primaryActions.style.display = 'block';
+        }
+      }
+      document.querySelectorAll('#payment-options input[name="payment_method"]').forEach(function (radio) {
+        radio.addEventListener('change', syncPaymentUI);
+      });
+      syncPaymentUI();
+
+      document.querySelectorAll('[data-mock-submit]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (formEl && !formEl.reportValidity()) {
+            return;
+          }
+          mockOutcomeInput.value = btn.dataset.mockSubmit;
+          btn.disabled = true;
+          formEl.submit();
+        });
+      });
+
       if (formEl) {
         formEl.addEventListener('submit', function () {
           submitBtn.disabled = true;

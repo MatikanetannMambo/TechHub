@@ -4,15 +4,68 @@
  * Stores order value snapshots only; no payment processing is performed.
  */
 
+function payment_method_label(string $method): string
+{
+    return match ($method) {
+        'cod' => 'Cash on Delivery (COD)',
+        'card_visa' => 'Visa (Mock)',
+        'card_mastercard' => 'Mastercard (Mock)',
+        'ewallet_gcash' => 'GCash (Mock)',
+        'ewallet_maya' => 'Maya (Mock)',
+        default => ucfirst($method),
+    };
+}
+
+function payment_status_label(string $status): string
+{
+    return match ($status) {
+        'awaiting_collection' => 'Awaiting COD collection',
+        'mock_paid' => 'Mock payment succeeded (simulated)',
+        'mock_failed' => 'Mock payment failed (simulated)',
+        'mock_cancelled' => 'Mock payment cancelled (simulated)',
+        default => ucfirst($status),
+    };
+}
+
 function create_orders_from_cart(int $buyerId, array $cartMap, array $delivery): array
 {
     $recipientName = trim((string) ($delivery['recipient_name'] ?? ''));
     $recipientPhone = trim((string) ($delivery['recipient_phone'] ?? ''));
     $deliveryAddress = trim((string) ($delivery['delivery_address'] ?? ''));
     $buyerNote = trim((string) ($delivery['buyer_note'] ?? ''));
+    $paymentMethod = trim((string) ($delivery['payment_method'] ?? 'cod'));
+    $mockOutcome = trim((string) ($delivery['mock_outcome'] ?? 'success'));
+
+    $allowedMethods = ['cod', 'card_visa', 'card_mastercard', 'ewallet_gcash', 'ewallet_maya'];
+    if (!in_array($paymentMethod, $allowedMethods, true)) {
+        return ['ok' => false, 'error' => 'Select a valid payment method.', 'order_numbers' => [], 'payment_status' => ''];
+    }
+
+    if ($paymentMethod === 'cod') {
+        $paymentStatus = 'awaiting_collection';
+        $orderStatus = 'placed';
+        $deductStock = true;
+    } else {
+        if (!in_array($mockOutcome, ['success', 'failed', 'cancelled'], true)) {
+            return ['ok' => false, 'error' => 'Invalid simulated payment outcome.', 'order_numbers' => [], 'payment_status' => ''];
+        }
+        if ($mockOutcome === 'success') {
+            $paymentStatus = 'mock_paid';
+            $orderStatus = 'placed';
+            $deductStock = true;
+        } elseif ($mockOutcome === 'failed') {
+            $paymentStatus = 'mock_failed';
+            $orderStatus = 'cancelled';
+            $deductStock = false;
+        } else {
+            $paymentStatus = 'mock_cancelled';
+            $orderStatus = 'cancelled';
+            $deductStock = false;
+        }
+    }
 
     if ($recipientName === '' || $deliveryAddress === '') {
-        return ['ok' => false, 'error' => 'Enter a recipient name and delivery address.', 'order_numbers' => []];
+        return ['ok' => false, 'error' => 'Enter a recipient name and delivery address.', 'order_numbers' => [], 'payment_status' => ''];
     }
 
     $cleanCart = [];
@@ -84,9 +137,9 @@ function create_orders_from_cart(int $buyerId, array $cartMap, array $delivery):
         );
         $insOrder = $pdo->prepare(
             "INSERT INTO orders
-             (order_number, buyer_id, seller_id, recipient_name, recipient_phone, delivery_address, subtotal, total_amount, status, buyer_note)
+             (order_number, buyer_id, seller_id, recipient_name, recipient_phone, delivery_address, subtotal, total_amount, payment_method, payment_status, payment_reference, status, buyer_note)
              VALUES
-             (:order_number, :buyer_id, :seller_id, :recipient_name, :recipient_phone, :delivery_address, :subtotal, :total_amount, 'placed', :buyer_note)"
+             (:order_number, :buyer_id, :seller_id, :recipient_name, :recipient_phone, :delivery_address, :subtotal, :total_amount, :payment_method, :payment_status, :payment_reference, :status, :buyer_note)"
         );
         $insItem = $pdo->prepare(
             'INSERT INTO order_items
@@ -96,7 +149,7 @@ function create_orders_from_cart(int $buyerId, array $cartMap, array $delivery):
         );
         $insHist = $pdo->prepare(
             "INSERT INTO order_status_history (order_id, old_status, new_status, changed_by, note)
-             VALUES (:order_id, NULL, 'placed', :changed_by, 'Order placed')"
+             VALUES (:order_id, NULL, :new_status, :changed_by, :note)"
         );
 
         $orderNumbers = [];
@@ -104,17 +157,22 @@ function create_orders_from_cart(int $buyerId, array $cartMap, array $delivery):
             $subtotal = 0.0;
             foreach ($items as $item) {
                 $subtotal += $item['line_total'];
-                $decStock->execute([
-                    ':qty' => $item['quantity'],
-                    ':id' => $item['product_id'],
-                    ':qty_check' => $item['quantity'],
-                ]);
-                if ($decStock->rowCount() !== 1) {
-                    throw new RuntimeException("Insufficient stock for {$item['name']}.");
+                if ($deductStock) {
+                    $decStock->execute([
+                        ':qty' => $item['quantity'],
+                        ':id' => $item['product_id'],
+                        ':qty_check' => $item['quantity'],
+                    ]);
+                    if ($decStock->rowCount() !== 1) {
+                        throw new RuntimeException("Insufficient stock for {$item['name']}.");
+                    }
                 }
             }
 
             $orderNumber = 'ORD-' . strtoupper(bin2hex(random_bytes(4)));
+            $paymentReference = $paymentStatus === 'mock_paid'
+                ? ('MOCK-' . strtoupper(bin2hex(random_bytes(5))))
+                : null;
             $insOrder->execute([
                 ':order_number' => $orderNumber,
                 ':buyer_id' => $buyerId,
@@ -124,6 +182,10 @@ function create_orders_from_cart(int $buyerId, array $cartMap, array $delivery):
                 ':delivery_address' => $deliveryAddress,
                 ':subtotal' => number_format($subtotal, 2, '.', ''),
                 ':total_amount' => number_format($subtotal, 2, '.', ''),
+                ':payment_method' => $paymentMethod,
+                ':payment_status' => $paymentStatus,
+                ':payment_reference' => $paymentReference,
+                ':status' => $orderStatus,
                 ':buyer_note' => $buyerNote !== '' ? $buyerNote : null,
             ]);
             $orderId = (int) $pdo->lastInsertId();
@@ -141,15 +203,42 @@ function create_orders_from_cart(int $buyerId, array $cartMap, array $delivery):
                 ]);
             }
 
-            $insHist->execute([':order_id' => $orderId, ':changed_by' => $buyerId]);
+            $histNote = match ($paymentStatus) {
+                'awaiting_collection' => 'Order placed (Cash on Delivery)',
+                'mock_paid' => "Order placed via simulated payment ({$paymentReference})",
+                'mock_failed' => 'Simulated payment failed (no stock deducted)',
+                'mock_cancelled' => 'Simulated payment cancelled (no stock deducted)',
+            };
+            $insHist->execute([
+                ':order_id' => $orderId,
+                ':new_status' => $orderStatus,
+                ':changed_by' => $buyerId,
+                ':note' => $histNote,
+            ]);
             $orderNumbers[] = $orderNumber;
         }
 
         $pdo->commit();
-        return ['ok' => true, 'error' => '', 'order_numbers' => $orderNumbers];
+        if ($paymentStatus === 'mock_failed') {
+            return [
+                'ok' => false,
+                'error' => 'Simulated payment failed (' . implode(', ', $orderNumbers) . ' recorded as cancelled; no stock was deducted and your cart was kept).',
+                'order_numbers' => $orderNumbers,
+                'payment_status' => $paymentStatus,
+            ];
+        }
+        if ($paymentStatus === 'mock_cancelled') {
+            return [
+                'ok' => false,
+                'error' => 'Simulated payment was cancelled (' . implode(', ', $orderNumbers) . ' recorded as cancelled; no stock was deducted and your cart was kept).',
+                'order_numbers' => $orderNumbers,
+                'payment_status' => $paymentStatus,
+            ];
+        }
+        return ['ok' => true, 'error' => '', 'order_numbers' => $orderNumbers, 'payment_status' => $paymentStatus];
     } catch (Throwable $e) {
         $pdo->rollBack();
-        return ['ok' => false, 'error' => $e->getMessage(), 'order_numbers' => []];
+        return ['ok' => false, 'error' => $e->getMessage(), 'order_numbers' => [], 'payment_status' => ''];
     }
 }
 

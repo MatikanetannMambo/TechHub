@@ -15,6 +15,9 @@ foreach ($rawOrders as $row) {
     'total' => (float) $row['total_amount'],
     'status' => ucfirst((string) $row['status']),
     'raw_status' => (string) $row['status'],
+    'payment_method' => payment_method_label((string) ($row['payment_method'] ?? 'cod')),
+    'payment_status' => payment_status_label((string) ($row['payment_status'] ?? 'awaiting_collection')),
+    'payment_reference' => (string) ($row['payment_reference'] ?? ''),
   ];
 }
 $view = $_GET['view'] ?? 'orders';
@@ -113,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <h1 class="page-title">Orders</h1>
       <p class="page-sub">Manage orders received from buyers.</p>
 
-      <div class="demo-note">Example order records are shown. Status updates are not available yet.</div>
+      <p class="page-sub">Manage orders received from buyers. Online payments shown as mock are simulated (no real funds collected).</p>
       <?php if ($notice): ?><div class="demo-note"><?php echo htmlspecialchars($notice, ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
       <?php if ($error): ?><div class="demo-note demo-error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
       <div class="tabs">
@@ -124,10 +127,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <?php if ($view === 'orders'): ?>
       <div class="table-card">
         <table>
-          <thead><tr><th>Order #</th><th>Buyer</th><th>Product</th><th>Total</th><th>Status</th><th>Action</th></tr></thead>
+          <thead><tr><th>Order #</th><th>Buyer</th><th>Product</th><th>Total</th><th>Payment</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>
             <?php foreach ($orders as $order): ?>
-            <tr><td><?php echo htmlspecialchars($order['id'], ENT_QUOTES, 'UTF-8'); ?></td><td><?php echo htmlspecialchars($order['buyer'], ENT_QUOTES, 'UTF-8'); ?></td><td><?php echo htmlspecialchars($order['product'], ENT_QUOTES, 'UTF-8'); ?></td><td>₱<?php echo number_format($order['total']); ?></td><td><span class="<?php echo $order['status'] === 'Pending' ? 'badge-pending' : 'badge-shipped'; ?>"><?php echo htmlspecialchars($order['status'], ENT_QUOTES, 'UTF-8'); ?></span></td><td><a href="<?php echo url('seller/orders.php?view=details&id=' . urlencode($order['id'])); ?>" class="table-link">View details →</a></td></tr>
+            <tr><td><?php echo htmlspecialchars($order['id'], ENT_QUOTES, 'UTF-8'); ?></td><td><?php echo htmlspecialchars($order['buyer'], ENT_QUOTES, 'UTF-8'); ?></td><td><?php echo htmlspecialchars($order['product'], ENT_QUOTES, 'UTF-8'); ?></td><td>₱<?php echo number_format($order['total']); ?></td><td><?php echo htmlspecialchars($order['payment_method'] . ' — ' . $order['payment_status'], ENT_QUOTES, 'UTF-8'); ?><?php if ($order['payment_reference'] !== ''): ?><br><small>Ref: <?php echo htmlspecialchars($order['payment_reference'], ENT_QUOTES, 'UTF-8'); ?></small><?php endif; ?></td><td><span class="<?php echo $order['status'] === 'Pending' ? 'badge-pending' : 'badge-shipped'; ?>"><?php echo htmlspecialchars($order['status'], ENT_QUOTES, 'UTF-8'); ?></span></td><td><a href="<?php echo url('seller/orders.php?view=details&id=' . urlencode($order['id'])); ?>" class="table-link">View details →</a></td></tr>
             <?php endforeach; ?>
           </tbody>
         </table>
@@ -139,6 +142,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p><strong>Buyer:</strong> <?php echo htmlspecialchars($selectedOrder['buyer'], ENT_QUOTES, 'UTF-8'); ?></p>
             <p><strong>Product:</strong> <?php echo htmlspecialchars($selectedOrder['product'], ENT_QUOTES, 'UTF-8'); ?></p>
             <p><strong>Total:</strong> ₱<?php echo number_format($selectedOrder['total']); ?></p>
+            <p><strong>Payment Method:</strong> <?php echo htmlspecialchars($selectedOrder['payment_method'], ENT_QUOTES, 'UTF-8'); ?></p>
+            <p><strong>Payment Status:</strong> <?php echo htmlspecialchars($selectedOrder['payment_status'], ENT_QUOTES, 'UTF-8'); ?></p>
+            <?php if ($selectedOrder['payment_reference'] !== ''): ?>
+              <p><strong>Mock Transaction Ref:</strong> <?php echo htmlspecialchars($selectedOrder['payment_reference'], ENT_QUOTES, 'UTF-8'); ?></p>
+            <?php endif; ?>
             <p><strong>Status:</strong> <?php echo htmlspecialchars($selectedOrder['status'], ENT_QUOTES, 'UTF-8'); ?></p>
             <a class="table-link" href="<?php echo url('seller/orders.php?view=status&id=' . urlencode($selectedOrder['id'])); ?>">Update this order →</a>
           <?php else: ?>
