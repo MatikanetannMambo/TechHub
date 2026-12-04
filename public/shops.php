@@ -3,45 +3,38 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/services/product-service.php';
 
 $categories = array_column(get_active_categories(), 'name');
-$activeCategory = isset($_GET['category']) && is_string($_GET['category']) && in_array($_GET['category'], $categories, true) ? $_GET['category'] : '';
-$searchTerm = isset($_GET['q']) && is_string($_GET['q']) ? substr(trim($_GET['q']), 0, 100) : '';
-$minPriceInput = $_GET['min_price'] ?? null;
-$maxPriceInput = $_GET['max_price'] ?? null;
-$minPrice = is_string($minPriceInput) ? filter_var($minPriceInput, FILTER_VALIDATE_INT) : false;
-$maxPrice = is_string($maxPriceInput) ? filter_var($maxPriceInput, FILTER_VALIDATE_INT) : false;
-$minPrice = is_int($minPrice) && $minPrice >= 0 ? $minPrice : null;
-$maxPrice = is_int($maxPrice) && $maxPrice >= 0 ? $maxPrice : null;
-$sortOrder = isset($_GET['sort']) && is_string($_GET['sort']) && in_array($_GET['sort'], ['newest', 'price-low', 'price-high'], true) ? $_GET['sort'] : 'newest';
+$conditionOptions = get_active_product_conditions();
+$parsed = parse_shop_filters($_GET, $categories, $conditionOptions);
+$activeCategory = $parsed['category'];
+$searchTerm = $parsed['q'];
+$minPrice = $parsed['min_price'];
+$maxPrice = $parsed['max_price'];
+$usageRange = $parsed['usage'];
+$selectedConditions = $parsed['conditions'];
+$sortOrder = $parsed['sort'];
+$filterError = $parsed['filter_error'];
 
-$allActive = get_active_products(['sort' => $sortOrder === 'newest' ? 'newest' : 'default']);
-$conditionOptions = array_values(array_unique(array_column($allActive, 'condition')));
-$requestedConditions = $_GET['condition'] ?? [];
-$selectedConditions = [];
-if (is_array($requestedConditions)) {
-  foreach ($requestedConditions as $condition) {
-    if (is_string($condition) && in_array($condition, $conditionOptions, true)) {
-      $selectedConditions[] = $condition;
-    }
-  }
-}
-$selectedConditions = array_values(array_unique($selectedConditions));
-
-$filtered = [];
-foreach ($allActive as $pid => $product) {
-  if ($activeCategory !== '' && $product['category'] !== $activeCategory) { continue; }
-  if ($searchTerm !== '' && stripos($product['name'] . ' ' . $product['category'] . ' ' . ($product['shop_name'] ?? ''), $searchTerm) === false) { continue; }
-  if ($minPrice !== null && $product['price'] < $minPrice) { continue; }
-  if ($maxPrice !== null && $product['price'] > $maxPrice) { continue; }
-  if ($selectedConditions && !in_array($product['condition'], $selectedConditions, true)) { continue; }
-  $filtered[$pid] = $product;
-}
-if ($sortOrder === 'price-low') {
-  uasort($filtered, static fn($l, $r) => $l['price'] <=> $r['price']);
-} elseif ($sortOrder === 'price-high') {
-  uasort($filtered, static fn($l, $r) => $r['price'] <=> $l['price']);
-}
+$filtered = $filterError !== '' ? [] : get_active_products([
+  'category' => $activeCategory,
+  'q' => $searchTerm,
+  'min_price' => $minPrice,
+  'max_price' => $maxPrice,
+  'usage' => $usageRange,
+  'conditions' => $selectedConditions,
+  'sort' => $sortOrder,
+]);
 $resultCount = count($filtered);
 $heading = $searchTerm !== '' ? $searchTerm : ($activeCategory !== '' ? $activeCategory : 'All products');
+$baseFilterParams = array_filter([
+  'q' => $searchTerm,
+  'min_price' => $minPrice !== null ? (string) $minPrice : '',
+  'max_price' => $maxPrice !== null ? (string) $maxPrice : '',
+  'usage' => $usageRange,
+  'sort' => $sortOrder !== 'newest' ? $sortOrder : '',
+], static fn($v) => $v !== '');
+if ($selectedConditions !== []) {
+  $baseFilterParams['condition'] = $selectedConditions;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -114,7 +107,7 @@ $heading = $searchTerm !== '' ? $searchTerm : ($activeCategory !== '' ? $activeC
 <body>
   <div class="header">
     <div class="logo">TECH<span class="light">HUB</span></div>
-    <div class="header-center"><div class="search-bar"><span>🔍</span><input type="text" placeholder="Search products, categories or shops"></div></div>
+    <div class="header-center"><form class="search-bar" method="get" action="<?php echo htmlspecialchars(url('public/shops.php'), ENT_QUOTES, 'UTF-8'); ?>"><span><?php echo ui_icon('search', 16); ?></span><input type="text" name="q" value="<?php echo htmlspecialchars($searchTerm, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Search products, categories or shops" aria-label="Search products, categories or shops"></form></div>
     <a href="<?php echo url('index.php'); ?>" class="btn-signin">Sign in / Register</a>
   </div>
 
@@ -124,7 +117,7 @@ $heading = $searchTerm !== '' ? $searchTerm : ($activeCategory !== '' ? $activeC
     <a href="<?php echo url('public/categories.php'); ?>">Categories</a>
     <a href="<?php echo url('public/manage-bidding.php'); ?>">Manage Bidding</a>
     <a href="<?php echo url('public/manage-trading.php'); ?>">Manage Trading</a>
-    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right">Cart 🛒</a>
+    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right"><?php echo ui_icon('cart', 15); ?> Cart</a>
   </div>
 
   <div class="page-head">
@@ -140,16 +133,27 @@ $heading = $searchTerm !== '' ? $searchTerm : ($activeCategory !== '' ? $activeC
   <div class="layout">
     <form class="sidebar" method="get" action="<?php echo htmlspecialchars(url('public/shops.php'), ENT_QUOTES, 'UTF-8'); ?>">
       <?php if ($activeCategory !== ''): ?><input type="hidden" name="category" value="<?php echo htmlspecialchars($activeCategory, ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
+      <?php if ($sortOrder !== 'newest'): ?><input type="hidden" name="sort" value="<?php echo htmlspecialchars($sortOrder, ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
       <div class="filter-block"><h4>Search</h4><input type="text" name="q" value="<?php echo htmlspecialchars($searchTerm, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Search products"></div>
       <div class="filter-block">
         <h4>Category</h4>
-        <a href="<?php echo url('public/shops.php'); ?>" class="cat-link <?php echo $activeCategory === '' ? 'active' : ''; ?>">All products</a>
+        <a href="<?php echo htmlspecialchars(url('public/shops.php') . ($baseFilterParams ? '?' . http_build_query($baseFilterParams) : ''), ENT_QUOTES, 'UTF-8'); ?>" class="cat-link <?php echo $activeCategory === '' ? 'active' : ''; ?>">All products</a>
         <?php foreach ($categories as $cat): ?>
-          <a href="<?php echo url('public/shops.php?category=' . urlencode($cat)); ?>" class="cat-link <?php echo $activeCategory === $cat ? 'active' : ''; ?>"><?php echo htmlspecialchars($cat, ENT_QUOTES, 'UTF-8'); ?></a>
+          <?php $catParams = $baseFilterParams; $catParams['category'] = $cat; ?>
+          <a href="<?php echo htmlspecialchars(url('public/shops.php') . '?' . http_build_query($catParams), ENT_QUOTES, 'UTF-8'); ?>" class="cat-link <?php echo $activeCategory === $cat ? 'active' : ''; ?>"><?php echo htmlspecialchars($cat, ENT_QUOTES, 'UTF-8'); ?></a>
         <?php endforeach; ?>
       </div>
-      <div class="filter-block"><h4>Price</h4><div class="price-row"><input type="number" name="min_price" min="0" value="<?php echo $minPrice !== null ? $minPrice : ''; ?>" placeholder="₱0"><span>–</span><input type="number" name="max_price" min="0" value="<?php echo $maxPrice !== null ? $maxPrice : ''; ?>" placeholder="₱100,000"></div></div>
-      <div class="filter-block"><h4>Usage Count</h4><select disabled><option>Not provided</option></select></div>
+      <div class="filter-block"><h4>Price</h4><div class="price-row"><input type="number" name="min_price" min="0" step="1" value="<?php echo $minPrice !== null ? htmlspecialchars((string) $minPrice, ENT_QUOTES, 'UTF-8') : ''; ?>" placeholder="₱0"><span>-</span><input type="number" name="max_price" min="0" step="1" value="<?php echo $maxPrice !== null ? htmlspecialchars((string) $maxPrice, ENT_QUOTES, 'UTF-8') : ''; ?>" placeholder="₱100,000"></div></div>
+      <div class="filter-block">
+        <h4>Usage Count</h4>
+        <select name="usage" aria-label="Usage count">
+          <option value=""<?php echo $usageRange === '' ? ' selected' : ''; ?>>All usage counts</option>
+          <option value="0-10"<?php echo $usageRange === '0-10' ? ' selected' : ''; ?>>0 - 10 uses</option>
+          <option value="11-50"<?php echo $usageRange === '11-50' ? ' selected' : ''; ?>>11 - 50 uses</option>
+          <option value="51+"<?php echo $usageRange === '51+' ? ' selected' : ''; ?>>51+ uses</option>
+          <option value="not-provided"<?php echo $usageRange === 'not-provided' ? ' selected' : ''; ?>>Not provided</option>
+        </select>
+      </div>
       <div class="filter-block">
         <h4>Condition</h4>
         <?php foreach ($conditionOptions as $condition): ?>
@@ -161,19 +165,24 @@ $heading = $searchTerm !== '' ? $searchTerm : ($activeCategory !== '' ? $activeC
     </form>
 
     <div class="results">
+      <?php if ($filterError !== ''): ?>
+        <div class="no-results" role="alert" style="margin-bottom:16px;padding:16px;color:#c9302c;border:1px solid #f5c6cb;background:#fbeaea;"><?php echo htmlspecialchars($filterError, ENT_QUOTES, 'UTF-8'); ?></div>
+      <?php endif; ?>
       <div class="results-top">
         <div>
           <h3><?php echo $resultCount; ?> result<?php echo $resultCount === 1 ? '' : 's'; ?> for "<?php echo htmlspecialchars($heading, ENT_QUOTES, 'UTF-8'); ?>"</h3>
           <div class="filter-tags">
-            <?php if ($activeCategory !== ''): ?><a href="<?php echo url('public/shops.php'); ?>" class="tag"><?php echo htmlspecialchars($activeCategory, ENT_QUOTES, 'UTF-8'); ?> ×</a><?php endif; ?>
+            <?php if ($activeCategory !== ''): ?><a href="<?php echo htmlspecialchars(url('public/shops.php') . ($baseFilterParams ? '?' . http_build_query($baseFilterParams) : ''), ENT_QUOTES, 'UTF-8'); ?>" class="tag"><?php echo htmlspecialchars($activeCategory, ENT_QUOTES, 'UTF-8'); ?> ×</a><?php endif; ?>
             <?php if ($searchTerm !== ''): ?><span class="tag"><?php echo htmlspecialchars($searchTerm, ENT_QUOTES, 'UTF-8'); ?></span><?php endif; ?>
+            <?php if ($usageRange !== ''): ?><span class="tag">Usage: <?php echo htmlspecialchars($usageRange, ENT_QUOTES, 'UTF-8'); ?></span><?php endif; ?>
           </div>
         </div>
         <form class="sort" method="get" action="<?php echo htmlspecialchars(url('public/shops.php'), ENT_QUOTES, 'UTF-8'); ?>">
           <?php if ($activeCategory !== ''): ?><input type="hidden" name="category" value="<?php echo htmlspecialchars($activeCategory, ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
           <?php if ($searchTerm !== ''): ?><input type="hidden" name="q" value="<?php echo htmlspecialchars($searchTerm, ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
-          <?php if ($minPrice !== null): ?><input type="hidden" name="min_price" value="<?php echo $minPrice; ?>"><?php endif; ?>
-          <?php if ($maxPrice !== null): ?><input type="hidden" name="max_price" value="<?php echo $maxPrice; ?>"><?php endif; ?>
+          <?php if ($minPrice !== null): ?><input type="hidden" name="min_price" value="<?php echo htmlspecialchars((string) $minPrice, ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
+          <?php if ($maxPrice !== null): ?><input type="hidden" name="max_price" value="<?php echo htmlspecialchars((string) $maxPrice, ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
+          <?php if ($usageRange !== ''): ?><input type="hidden" name="usage" value="<?php echo htmlspecialchars($usageRange, ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
           <?php foreach ($selectedConditions as $condition): ?><input type="hidden" name="condition[]" value="<?php echo htmlspecialchars($condition, ENT_QUOTES, 'UTF-8'); ?>"><?php endforeach; ?>
           Sort:
           <select name="sort" onchange="this.form.submit()">

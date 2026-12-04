@@ -177,17 +177,26 @@ function register_buyer(string $fullName, string $email, string $password): arra
 
     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 
-    $stmt = db()->prepare(
-        "INSERT INTO users (full_name, email, password_hash, role, status)
-         VALUES (:full_name, :email, :password_hash, 'buyer', 'active')"
-    );
-    $stmt->execute([
-        ':full_name' => $name,
-        ':email' => $normalizedEmail,
-        ':password_hash' => $passwordHash,
-    ]);
+    try {
+        $stmt = db()->prepare(
+            "INSERT INTO users (full_name, email, password_hash, role, status)
+             VALUES (:full_name, :email, :password_hash, 'buyer', 'active')"
+        );
+        $stmt->execute([
+            ':full_name' => $name,
+            ':email' => $normalizedEmail,
+            ':password_hash' => $passwordHash,
+        ]);
 
-    $userId = (int) db()->lastInsertId();
+        $userId = (int) db()->lastInsertId();
+    } catch (PDOException $e) {
+        error_log('[TechHub Auth] Register failed: ' . $e->getMessage());
+        $msg = $e->getCode() === '23000'
+            ? 'An account with that email address already exists.'
+            : 'Unable to create account right now. Please try again.';
+        return ['ok' => false, 'error' => $msg, 'user' => null];
+    }
+
     $user = find_user_by_id($userId);
     if ($user) {
         login_user($user);
@@ -208,32 +217,53 @@ function update_buyer_account(int $userId, string $fullName, string $email, stri
 {
     $name = trim($fullName);
     $normEmail = normalize_email($email);
-    if ($name === '' || !filter_var($normEmail, FILTER_VALIDATE_EMAIL)) {
-        return ['ok' => false, 'error' => 'Enter a valid name and email address.'];
+    $cleanPhone = trim($phone);
+    $cleanAddress = trim($address);
+    if ($name === '' || mb_strlen($name) > 120 || !filter_var($normEmail, FILTER_VALIDATE_EMAIL)) {
+        return ['ok' => false, 'error' => 'Enter a valid name (up to 120 characters) and email address.'];
+    }
+    if ($cleanPhone !== '' && !preg_match('/^[0-9+\-\s()]{7,40}$/', $cleanPhone)) {
+        return ['ok' => false, 'error' => 'Enter a valid phone number (7 to 40 characters) or leave it blank.'];
+    }
+    if (mb_strlen($cleanAddress) > 1000) {
+        return ['ok' => false, 'error' => 'Address must be 1000 characters or fewer.'];
     }
     $existing = find_user_by_email($normEmail);
     if ($existing && (int) $existing['id'] !== $userId) {
         return ['ok' => false, 'error' => 'That email address is already in use.'];
     }
-    $stmt = db()->prepare(
-        'UPDATE users SET full_name = :name, email = :email, phone = :phone, address = :address WHERE id = :id'
-    );
-    $stmt->execute([
-        ':name' => $name,
-        ':email' => $normEmail,
-        ':phone' => trim($phone) !== '' ? trim($phone) : null,
-        ':address' => trim($address) !== '' ? trim($address) : null,
-        ':id' => $userId,
-    ]);
-    return ['ok' => true, 'error' => ''];
+    try {
+        $stmt = db()->prepare(
+            'UPDATE users SET full_name = :name, email = :email, phone = :phone, address = :address WHERE id = :id'
+        );
+        $stmt->execute([
+            ':name' => $name,
+            ':email' => $normEmail,
+            ':phone' => $cleanPhone !== '' ? $cleanPhone : null,
+            ':address' => $cleanAddress !== '' ? $cleanAddress : null,
+            ':id' => $userId,
+        ]);
+        return ['ok' => true, 'error' => ''];
+    } catch (PDOException $e) {
+        error_log('[TechHub Auth] Buyer profile update failed: ' . $e->getMessage());
+        return ['ok' => false, 'error' => 'Unable to save profile changes right now.'];
+    }
 }
 
 function update_seller_account(int $userId, string $shopName, string $email, string $contactPhone, string $description): array
 {
     $shop = trim($shopName);
     $normEmail = normalize_email($email);
-    if ($shop === '' || !filter_var($normEmail, FILTER_VALIDATE_EMAIL)) {
-        return ['ok' => false, 'error' => 'Enter a valid shop name and email address.'];
+    $cleanPhone = trim($contactPhone);
+    $cleanDesc = trim($description);
+    if ($shop === '' || mb_strlen($shop) > 150 || !filter_var($normEmail, FILTER_VALIDATE_EMAIL)) {
+        return ['ok' => false, 'error' => 'Enter a valid shop name (up to 150 characters) and email address.'];
+    }
+    if ($cleanPhone !== '' && !preg_match('/^[0-9+\-\s()]{7,40}$/', $cleanPhone)) {
+        return ['ok' => false, 'error' => 'Enter a valid contact phone number (7 to 40 characters) or leave it blank.'];
+    }
+    if (mb_strlen($cleanDesc) > 2000) {
+        return ['ok' => false, 'error' => 'Shop description must be 2000 characters or fewer.'];
     }
     $existing = find_user_by_email($normEmail);
     if ($existing && (int) $existing['id'] !== $userId) {

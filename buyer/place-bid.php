@@ -6,12 +6,11 @@ $currentUser = require_role('buyer');
 
 $id = (int) (is_post() ? ($_POST['id'] ?? 0) : ($_GET['id'] ?? 0));
 $auction = $id > 0 ? get_auction_by_id($id) : null;
-if ($auction && ($auction['status'] !== 'active' || strtotime((string) $auction['ends_at']) <= time())) {
+if ($auction && ($auction['status'] !== 'active' || !empty($auction['is_expired']))) {
     $auction = null;
 }
 
 $error = '';
-$submitted = false;
 if (is_post() && $auction) {
     $amount = filter_var($_POST['amount'] ?? '', FILTER_VALIDATE_INT);
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
@@ -90,9 +89,7 @@ $currentAmount = $auction ? (int) round((float) $auction['current_bid']) : 0;
       </div>
     <?php else: ?>
       <div class="card">
-        <?php if ($submitted): ?>
-          <div class="notice unavailable" role="status">Bid submission is currently unavailable. No bid was placed.</div>
-        <?php elseif ($error): ?>
+        <?php if ($error): ?>
           <div class="notice error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div>
         <?php endif; ?>
         <div class="product-row">
@@ -102,22 +99,17 @@ $currentAmount = $auction ? (int) round((float) $auction['current_bid']) : 0;
             <p>Current bid: ₱<?php echo number_format($currentAmount); ?> · <?php echo (int) $auction['bid_count']; ?> bids · Closes <?php echo htmlspecialchars(date('M d, Y g:i A', strtotime((string) $auction['ends_at'])), ENT_QUOTES, 'UTF-8'); ?></p>
           </div>
         </div>
-        <?php if (!$submitted): ?>
-          <form method="post" action="<?php echo htmlspecialchars(url('buyer/place-bid.php'), ENT_QUOTES, 'UTF-8'); ?>">
-            <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
-            <input type="hidden" name="id" value="<?php echo (int) $auction['id']; ?>">
-            <div class="field">
-              <label for="amount">Your bid (₱)</label>
-              <input id="amount" name="amount" type="number" min="<?php echo $currentAmount + 100; ?>" step="100" required>
-              <p class="help">Your bid must be at least ₱<?php echo number_format($currentAmount + 100); ?> in ₱100 increments.</p>
-            </div>
-            <button class="btn" type="submit">Submit bid</button>
-            <a class="btn-outline" href="<?php echo url('buyer/bidding.php'); ?>">Cancel</a>
-          </form>
-        <?php else: ?>
-          <a class="btn" href="<?php echo url('buyer/my-bids.php'); ?>">View my bids</a>
-          <a class="btn-outline" href="<?php echo url('buyer/bidding.php'); ?>">Back to bidding</a>
-        <?php endif; ?>
+        <form method="post" action="<?php echo htmlspecialchars(url('buyer/place-bid.php'), ENT_QUOTES, 'UTF-8'); ?>">
+          <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
+          <input type="hidden" name="id" value="<?php echo (int) $auction['id']; ?>">
+          <div class="field">
+            <label for="amount">Your bid (₱)</label>
+            <input id="amount" name="amount" type="number" min="<?php echo $currentAmount + 100; ?>" step="100" required>
+            <p class="help">Your bid must be at least ₱<?php echo number_format($currentAmount + 100); ?> in ₱100 increments.</p>
+          </div>
+          <button class="btn" type="submit">Submit bid</button>
+          <a class="btn-outline" href="<?php echo url('buyer/bidding.php'); ?>">Cancel</a>
+        </form>
       </div>
     <?php endif; ?>
   </main>

@@ -83,7 +83,7 @@ $signupUrl = url('public/signup.php' . ($next !== '' ? '?next=' . rawurlencode($
     <div class="logo">TECH<span class="light">HUB</span></div>
     <div class="header-center">
       <div class="search-bar">
-        <span>🔍</span>
+        <span><?php echo ui_icon('search', 16); ?></span>
         <input type="text" placeholder="Search products, categories or shops">
       </div>
     </div>
@@ -97,7 +97,7 @@ $signupUrl = url('public/signup.php' . ($next !== '' ? '?next=' . rawurlencode($
     <a href="<?php echo url('public/categories.php'); ?>">Categories</a>
     <a href="<?php echo url('public/manage-bidding.php'); ?>">Manage Bidding</a>
     <a href="<?php echo url('public/manage-trading.php'); ?>">Manage Trading</a>
-    <a href="<?php echo url('buyer/cart.php'); ?>" class="nav-right">Cart 🛒</a>
+    <a href="<?php echo url('buyer/cart.php'); ?>" class="nav-right"><?php echo ui_icon('cart', 15); ?> Cart</a>
   </div>
 
   <!-- MAIN -->

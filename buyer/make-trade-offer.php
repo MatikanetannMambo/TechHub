@@ -15,7 +15,6 @@ foreach ($availableTrades as $trade) {
 }
 
 $error = '';
-$submitted = false;
 $offeredItem = trim((string) ($_POST['offered_item'] ?? ''));
 $message = trim((string) ($_POST['message'] ?? ''));
 if (is_post()) {
@@ -93,38 +92,31 @@ if (is_post()) {
       <a href="<?php echo url('buyer/my-trades.php'); ?>" class="tab">My trade</a>
     </div>
     <div class="card">
-      <?php if ($submitted): ?>
-        <div class="notice unavailable" role="status">Trade offer submission is currently unavailable. Your offer was not sent.</div>
-        <p class="help" style="margin-bottom:18px;">You offered <?php echo htmlspecialchars($offeredItem, ENT_QUOTES, 'UTF-8'); ?> for <?php echo htmlspecialchars($products[$selectedTrade['id']]['name'], ENT_QUOTES, 'UTF-8'); ?>.</p>
-        <a class="btn" href="<?php echo url('buyer/my-trades.php'); ?>">View my trades</a>
-        <a class="btn-outline" href="<?php echo url('buyer/trading.php'); ?>">Browse trades</a>
-      <?php else: ?>
-        <?php if ($error): ?><div class="notice error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
-        <form method="post" action="<?php echo htmlspecialchars(url('buyer/make-trade-offer.php'), ENT_QUOTES, 'UTF-8'); ?>">
-          <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
-          <div class="field">
-            <label for="target_id">Trade listing</label>
-            <select id="target_id" name="target_id" required>
-              <option value="">Choose an item to trade for</option>
-              <?php foreach ($availableTrades as $trade): ?>
-                <option value="<?php echo (int) $trade['id']; ?>" <?php echo (int) $trade['id'] === $selectedId ? 'selected' : ''; ?>>
-                  <?php echo htmlspecialchars($trade['product_name'] . ' — looking for ' . $trade['looking_for'], ENT_QUOTES, 'UTF-8'); ?>
-                </option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-          <div class="field">
-            <label for="offered_item">Your item to offer</label>
-            <input id="offered_item" name="offered_item" type="text" maxlength="255" value="<?php echo htmlspecialchars($offeredItem, ENT_QUOTES, 'UTF-8'); ?>" placeholder="e.g. iPhone 13 128GB (Good condition)" required style="width:100%;padding:11px 12px;border:1px solid #ddd;border-radius:4px;font-size:14px;background:#f7f7f7;">
-          </div>
-          <div class="field">
-            <label for="message">Message to the seller <span style="font-weight:normal;color:#777;">(optional)</span></label>
-            <textarea id="message" name="message" maxlength="500" placeholder="Add details about the condition or your offer."><?php echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); ?></textarea>
-          </div>
-          <button class="btn" type="submit">Submit trade offer</button>
-          <a class="btn-outline" href="<?php echo url('buyer/trading.php'); ?>">Cancel</a>
-        </form>
-      <?php endif; ?>
+      <?php if ($error): ?><div class="notice error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
+      <form method="post" action="<?php echo htmlspecialchars(url('buyer/make-trade-offer.php'), ENT_QUOTES, 'UTF-8'); ?>">
+        <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
+        <div class="field">
+          <label for="target_id">Trade listing</label>
+          <select id="target_id" name="target_id" required>
+            <option value="">Choose an item to trade for</option>
+            <?php foreach ($availableTrades as $trade): ?>
+              <option value="<?php echo (int) $trade['id']; ?>" <?php echo (int) $trade['id'] === $selectedId ? 'selected' : ''; ?>>
+                <?php echo htmlspecialchars($trade['product_name'] . ' (looking for ' . $trade['looking_for'] . ')', ENT_QUOTES, 'UTF-8'); ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div class="field">
+          <label for="offered_item">Your item to offer</label>
+          <input id="offered_item" name="offered_item" type="text" maxlength="255" value="<?php echo htmlspecialchars($offeredItem, ENT_QUOTES, 'UTF-8'); ?>" placeholder="e.g. iPhone 13 128GB (Good condition)" required style="width:100%;padding:11px 12px;border:1px solid #ddd;border-radius:4px;font-size:14px;background:#f7f7f7;">
+        </div>
+        <div class="field">
+          <label for="message">Message to the seller <span style="font-weight:normal;color:#777;">(optional)</span></label>
+          <textarea id="message" name="message" maxlength="500" placeholder="Add details about the condition or your offer."><?php echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); ?></textarea>
+        </div>
+        <button class="btn" type="submit">Submit trade offer</button>
+        <a class="btn-outline" href="<?php echo url('buyer/trading.php'); ?>">Cancel</a>
+      </form>
     </div>
   </main>
   <?php include '../includes/buyer-footer.php'; ?>

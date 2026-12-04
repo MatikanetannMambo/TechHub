@@ -35,7 +35,7 @@
 <body>
   <div class="header">
     <div class="logo">TECH<span class="light">HUB</span></div>
-    <div class="header-center"><div class="search-bar"><span>🔍</span><input type="text" placeholder="Search products, categories or shops"></div></div>
+    <div class="header-center"><div class="search-bar"><span><?php echo ui_icon('search', 16); ?></span><input type="text" placeholder="Search products, categories or shops"></div></div>
     <a href="<?php echo url('index.php'); ?>" class="btn-signin">Sign in / Register</a>
   </div>
 
@@ -45,7 +45,7 @@
     <a href="<?php echo url('public/categories.php'); ?>">Categories</a>
     <a href="<?php echo url('public/manage-bidding.php'); ?>">Manage Bidding</a>
     <a href="<?php echo url('public/manage-trading.php'); ?>">Manage Trading</a>
-    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right">Cart 🛒</a>
+    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right"><?php echo ui_icon('cart', 15); ?> Cart</a>
   </div>
 
   <div class="wrapper">
@@ -63,14 +63,14 @@
     <div class="content-card">
       <h2 id="mission">Mission</h2>
       <p><strong>Democratising access to technology across every community.</strong></p>
-      <p>We exist to remove the barriers that make buying and selling technology complicated, expensive, or risky. TechHub is designed so that anyone — regardless of location or budget — can discover genuine products, connect with reputable sellers, and complete transactions they feel good about.</p>
+      <p>We exist to remove the barriers that make buying and selling technology complicated, expensive, or risky. TechHub is designed so that anyone, regardless of location or budget, can discover genuine products, connect with reputable sellers, and complete transactions they feel good about.</p>
       <p>We champion fair pricing, honest listings, and a marketplace culture rooted in respect and responsibility.</p>
     </div>
 
     <div class="content-card">
       <h2 id="vision">Vision</h2>
       <p><strong>The most trusted tech marketplace for the next generation of buyers and sellers.</strong></p>
-      <p>We are building toward a future where the TechHub community sets the standard for how technology changes hands — a world where trust is the default, opportunity is shared, and innovation reaches people who need it most.</p>
+      <p>We are building toward a future where the TechHub community sets the standard for how technology changes hands: a world where trust is the default, opportunity is shared, and innovation reaches people who need it most.</p>
       <p>Every feature we build, every policy we write, and every partnership we form moves us closer to a marketplace that people are genuinely proud to be part of.</p>
     </div>
   </div>

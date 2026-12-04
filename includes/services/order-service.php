@@ -64,8 +64,17 @@ function create_orders_from_cart(int $buyerId, array $cartMap, array $delivery):
         }
     }
 
-    if ($recipientName === '' || $deliveryAddress === '') {
-        return ['ok' => false, 'error' => 'Enter a recipient name and delivery address.', 'order_numbers' => [], 'payment_status' => ''];
+    if ($recipientName === '' || mb_strlen($recipientName) > 120) {
+        return ['ok' => false, 'error' => 'Enter a valid recipient name (up to 120 characters).', 'order_numbers' => [], 'payment_status' => ''];
+    }
+    if ($recipientPhone !== '' && !preg_match('/^[0-9+\-\s()]{7,40}$/', $recipientPhone)) {
+        return ['ok' => false, 'error' => 'Enter a valid phone number (7 to 40 digits/characters) or leave it blank.', 'order_numbers' => [], 'payment_status' => ''];
+    }
+    if (mb_strlen($deliveryAddress) < 5 || mb_strlen($deliveryAddress) > 1000) {
+        return ['ok' => false, 'error' => 'Enter a complete delivery address (5 to 1000 characters).', 'order_numbers' => [], 'payment_status' => ''];
+    }
+    if (mb_strlen($buyerNote) > 500) {
+        return ['ok' => false, 'error' => 'Order note must be 500 characters or fewer.', 'order_numbers' => [], 'payment_status' => ''];
     }
 
     $cleanCart = [];
@@ -80,7 +89,7 @@ function create_orders_from_cart(int $buyerId, array $cartMap, array $delivery):
     }
 
     if (!$cleanCart) {
-        return ['ok' => false, 'error' => 'Your cart is empty.', 'order_numbers' => []];
+        return ['ok' => false, 'error' => 'Your cart is empty.', 'order_numbers' => [], 'payment_status' => ''];
     }
 
     $pdo = db();

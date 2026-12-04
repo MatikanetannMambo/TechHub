@@ -1,4 +1,41 @@
-<?php require_once __DIR__ . '/../includes/config.php'; ?>
+<?php
+require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../includes/auth.php';
+
+$emailValue = '';
+$error = '';
+$notice = '';
+
+if (is_post()) {
+  $emailValue = trim((string) ($_POST['email'] ?? ''));
+  if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+    $error = 'Your session expired. Please refresh and try again.';
+  } elseif (!filter_var($emailValue, FILTER_VALIDATE_EMAIL)) {
+    $error = 'Enter a valid email address.';
+  } else {
+    try {
+      $user = find_user_by_email($emailValue);
+      if ($user && $user['status'] === 'active') {
+        $rawToken = bin2hex(random_bytes(32));
+        $tokenHash = hash('sha256', $rawToken);
+        $stmt = db()->prepare(
+          'INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+           VALUES (:uid, :hash, DATE_ADD(NOW(), INTERVAL 1 HOUR))'
+        );
+        $stmt->execute([
+          ':uid' => (int) $user['id'],
+          ':hash' => $tokenHash,
+        ]);
+      }
+      $notice = 'If an account exists for that email address, password reset instructions have been recorded.';
+      $emailValue = '';
+    } catch (Throwable $e) {
+      error_log('[TechHub Reset] ' . $e->getMessage());
+      $error = 'Unable to process your request right now. Please try again later.';
+    }
+  }
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -51,7 +88,7 @@
   <div class="header">
     <div class="logo">TECH<span class="light">HUB</span></div>
     <div class="header-center">
-      <div class="search-bar"><span>🔍</span><input type="text" placeholder="Search products, categories or shops"></div>
+      <div class="search-bar"><span><?php echo ui_icon('search', 16); ?></span><input type="text" placeholder="Search products, categories or shops"></div>
     </div>
     <a href="<?php echo url('index.php'); ?>" class="btn-signin">Sign in / Register</a>
   </div>
@@ -62,7 +99,7 @@
     <a href="<?php echo url('public/categories.php'); ?>">Categories</a>
     <a href="<?php echo url('public/manage-bidding.php'); ?>">Manage Bidding</a>
     <a href="<?php echo url('public/manage-trading.php'); ?>">Manage Trading</a>
-    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right">Cart 🛒</a>
+    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right"><?php echo ui_icon('cart', 15); ?> Cart</a>
   </div>
 
   <div class="page-head">
@@ -75,20 +112,29 @@
     <div class="reset-card">
       <h2>Reset Your Password</h2>
       <p class="subtext">Enter the email address associated with your TechHub account and we'll send you instructions to reset your password.</p>
-      <label>Email address</label>
-      <input type="text" placeholder="Enter your email address">
-      <button class="btn-send">Send Reset Link</button>
+      <?php if ($error !== ''): ?>
+        <div style="background:#fbeaea;color:#c9302c;border:1px solid #f5c6cb;padding:10px 12px;border-radius:4px;font-size:13px;margin-bottom:16px;" role="alert"><?php echo e($error); ?></div>
+      <?php endif; ?>
+      <?php if ($notice !== ''): ?>
+        <div style="background:#e6f2ec;color:#2e8b57;border:1px solid #b8dcc8;padding:10px 12px;border-radius:4px;font-size:13px;margin-bottom:16px;" role="status"><?php echo e($notice); ?></div>
+      <?php endif; ?>
+      <form method="post" action="">
+        <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
+        <label for="reset-email">Email address</label>
+        <input id="reset-email" type="email" name="email" value="<?php echo e($emailValue); ?>" placeholder="Enter your email address" required>
+        <button class="btn-send" type="submit">Send Reset Link</button>
+      </form>
       <a href="<?php echo url('index.php'); ?>" class="back-login">← Back to log in</a>
     </div>
 
     <div class="after-card">
       <h2>After Requesting a Reset</h2>
       <div class="info-box">
-        <span class="info-icon">📧</span>
+        <span class="info-icon"><?php echo ui_icon('mail', 18); ?></span>
         <div><strong>Check your inbox</strong><p>If an account exists for this email, a reset link will be sent. Check your inbox and follow the instructions to set a new password.</p></div>
       </div>
       <div class="warning-box">
-        <span class="warning-icon">⚠️</span>
+        <span class="warning-icon"><?php echo ui_icon('alert', 16); ?></span>
         <p>For your privacy, we don't confirm whether an account exists for a given email.</p>
       </div>
       <a href="<?php echo url('index.php'); ?>" class="btn-continue">Continue Browsing</a>

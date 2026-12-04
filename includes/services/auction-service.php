@@ -14,11 +14,11 @@ function finalize_expired_auctions(): void
         $pdo->beginTransaction();
         try {
             $lock = $pdo->prepare(
-                "SELECT id, status, ends_at FROM auctions WHERE id = :id FOR UPDATE"
+                "SELECT id, status, (ends_at <= NOW()) AS is_expired FROM auctions WHERE id = :id FOR UPDATE"
             );
             $lock->execute([':id' => $auctionId]);
             $auction = $lock->fetch();
-            if (!$auction || $auction['status'] !== 'active' || strtotime((string) $auction['ends_at']) > time()) {
+            if (!$auction || $auction['status'] !== 'active' || (int) $auction['is_expired'] !== 1) {
                 $pdo->rollBack();
                 continue;
             }
@@ -70,7 +70,7 @@ function get_auction_by_id(int $auctionId): ?array
 {
     finalize_expired_auctions();
     $stmt = db()->prepare(
-        "SELECT a.*, p.slug AS product_slug, p.name AS product_name, p.condition_label,
+        "SELECT a.*, (a.ends_at <= NOW()) AS is_expired, p.slug AS product_slug, p.name AS product_name, p.condition_label,
                 (SELECT image_path FROM product_images pi WHERE pi.product_id = p.id ORDER BY sort_order ASC, id ASC LIMIT 1) AS image_path,
                 (SELECT COUNT(*) FROM bids b WHERE b.auction_id = a.id) AS bid_count
          FROM auctions a
@@ -148,7 +148,7 @@ function create_auction(int $sellerId, string $productSlug, float $startingBid, 
     }
 
     $pdo = db();
-    $pStmt = $pdo->prepare("SELECT id, seller_id, status FROM products WHERE slug = :slug LIMIT 1");
+    $pStmt = $pdo->prepare("SELECT id, seller_id, status, stock_quantity FROM products WHERE slug = :slug LIMIT 1");
     $pStmt->execute([':slug' => $productSlug]);
     $product = $pStmt->fetch();
     if (!$product || (int) $product['seller_id'] !== $sellerId) {
@@ -156,6 +156,17 @@ function create_auction(int $sellerId, string $productSlug, float $startingBid, 
     }
     if ($product['status'] !== 'active') {
         return ['ok' => false, 'error' => 'Only active approved products can be auctioned.'];
+    }
+    if ((int) $product['stock_quantity'] <= 0) {
+        return ['ok' => false, 'error' => 'Out-of-stock products cannot be auctioned.'];
+    }
+
+    $dupStmt = $pdo->prepare(
+        "SELECT 1 FROM auctions WHERE product_id = :pid AND status IN ('pending', 'active', 'paused') LIMIT 1"
+    );
+    $dupStmt->execute([':pid' => (int) $product['id']]);
+    if ($dupStmt->fetchColumn()) {
+        return ['ok' => false, 'error' => 'This product already has an active or pending auction.'];
     }
 
     $endsAt = (new DateTimeImmutable('now'))->modify($durations[$durationLabel])->format('Y-m-d H:i:s');
@@ -181,14 +192,14 @@ function place_bid(int $buyerId, int $auctionId, int $amount): array
     $pdo->beginTransaction();
 
     try {
-        $stmt = $pdo->prepare('SELECT * FROM auctions WHERE id = :id FOR UPDATE');
+        $stmt = $pdo->prepare('SELECT *, (ends_at <= NOW()) AS is_expired FROM auctions WHERE id = :id FOR UPDATE');
         $stmt->execute([':id' => $auctionId]);
         $auction = $stmt->fetch();
         if (!$auction) {
             $pdo->rollBack();
             return ['ok' => false, 'error' => 'Auction not found.'];
         }
-        if ($auction['status'] !== 'active' || strtotime((string) $auction['ends_at']) <= time()) {
+        if ($auction['status'] !== 'active' || (int) $auction['is_expired'] === 1) {
             $pdo->rollBack();
             return ['ok' => false, 'error' => 'This auction is no longer accepting bids.'];
         }

@@ -165,11 +165,12 @@ $shopDisplayName = $product && !empty($product['shop_name']) ? (string) $product
           <div class="spec-row"><span><?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8'); ?></span><span><?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?></span></div>
         <?php endforeach; ?>
         <div class="spec-row"><span>Condition</span><span><?php echo htmlspecialchars($product['condition'], ENT_QUOTES, 'UTF-8'); ?></span></div>
+        <div class="spec-row"><span>Usage Count</span><span><?php echo $product['usage_count'] !== null ? ((int) $product['usage_count'] . ((int) $product['usage_count'] === 1 ? ' use' : ' uses')) : 'Not provided'; ?></span></div>
       </div>
       <div class="info-card">
         <h3>Seller Info</h3>
         <p class="seller-name"><?php echo htmlspecialchars($shopDisplayName, ENT_QUOTES, 'UTF-8'); ?></p>
-        <p class="seller-verified">✅ Verified TechHub seller</p>
+        <p class="seller-verified"><?php echo ui_icon('check', 14); ?> Verified TechHub seller</p>
         <p class="seller-desc">Top-rated used electronics seller. Fast shipping and reliable customer support. All items are tested before listing.</p>
         <a href="<?php echo url('buyer/shops.php'); ?>" class="btn-shop">More items by Shop</a>
       </div>

@@ -23,21 +23,27 @@ function get_admin_dashboard_stats(): array
 {
     $pdo = db();
     $orderSum = (float) $pdo->query("SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE status <> 'cancelled'")->fetchColumn();
-    $totalUsers = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
-    $buyersCount = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'buyer'")->fetchColumn();
-    $sellersCount = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'seller'")->fetchColumn();
-    $activeProducts = (int) $pdo->query("SELECT COUNT(*) FROM products WHERE status = 'active'")->fetchColumn();
-    $pendingProducts = (int) $pdo->query("SELECT COUNT(*) FROM products WHERE status = 'pending'")->fetchColumn();
-    $delistedProducts = (int) $pdo->query("SELECT COUNT(*) FROM products WHERE status IN ('delisted','rejected')")->fetchColumn();
+    $userStats = $pdo->query(
+        "SELECT COUNT(*) AS total_users,
+                COALESCE(SUM(role = 'buyer'), 0) AS buyers_count,
+                COALESCE(SUM(role = 'seller'), 0) AS sellers_count
+         FROM users"
+    )->fetch() ?: [];
+    $productStats = $pdo->query(
+        "SELECT COALESCE(SUM(status = 'active'), 0) AS active_products,
+                COALESCE(SUM(status = 'pending'), 0) AS pending_products,
+                COALESCE(SUM(status IN ('delisted', 'rejected')), 0) AS delisted_products
+         FROM products"
+    )->fetch() ?: [];
 
     return [
         'recorded_order_value' => $orderSum,
-        'total_users' => $totalUsers,
-        'buyers_count' => $buyersCount,
-        'sellers_count' => $sellersCount,
-        'active_products' => $activeProducts,
-        'pending_products' => $pendingProducts,
-        'delisted_products' => $delistedProducts,
+        'total_users' => (int) ($userStats['total_users'] ?? 0),
+        'buyers_count' => (int) ($userStats['buyers_count'] ?? 0),
+        'sellers_count' => (int) ($userStats['sellers_count'] ?? 0),
+        'active_products' => (int) ($productStats['active_products'] ?? 0),
+        'pending_products' => (int) ($productStats['pending_products'] ?? 0),
+        'delisted_products' => (int) ($productStats['delisted_products'] ?? 0),
     ];
 }
 

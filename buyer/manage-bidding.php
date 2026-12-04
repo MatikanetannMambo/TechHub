@@ -194,7 +194,7 @@ foreach ($myBids as $b) {
               <div class="product-icon"><img src="<?php echo htmlspecialchars(url($selectedBid['image_path'] ?: 'assets/techhub-logo.jpg'), ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($selectedBid['product_name'], ENT_QUOTES, 'UTF-8'); ?>"></div>
               <div><strong><?php echo htmlspecialchars($selectedBid['product_name'], ENT_QUOTES, 'UTF-8'); ?></strong><small>Your bid: <span class="green-text">₱<?php echo number_format((float) $selectedBid['my_highest_bid']); ?></span></small><small>Highest bid: <span class="green-text">₱<?php echo number_format($curAmt); ?></span></small></div>
             </div>
-            <div class="auction-note">⚠ &nbsp; Current highest bid: ₱<?php echo number_format($curAmt); ?>. Auction closes <?php echo htmlspecialchars(date('M d, Y g:i A', strtotime((string) $selectedAuction['ends_at'])), ENT_QUOTES, 'UTF-8'); ?>.</div>
+            <div class="auction-note"><?php echo ui_icon('alert', 14); ?> &nbsp; Current highest bid: ₱<?php echo number_format($curAmt); ?>. Auction closes <?php echo htmlspecialchars(date('M d, Y g:i A', strtotime((string) $selectedAuction['ends_at'])), ENT_QUOTES, 'UTF-8'); ?>.</div>
             <form method="post" action="<?php echo htmlspecialchars(url('buyer/manage-bidding.php?id=' . $selectedId), ENT_QUOTES, 'UTF-8'); ?>">
               <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
               <input type="hidden" name="id" value="<?php echo $selectedId; ?>">

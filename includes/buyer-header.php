@@ -29,13 +29,13 @@ $buyerNavItems = [
     'bidding' => ['Bidding', 'buyer/manage-bidding.php'],
     'trading' => ['Trading', 'buyer/manage-trading.php'],
     'account' => ['Account', 'buyer/account.php'],
-    'cart' => ['Cart 🛒 <span class="buyer-cart-count" data-cart-count aria-label="0 items">0</span>', 'buyer/cart.php'],
+    'cart' => [ui_icon('cart', 15) . ' Cart <span class="buyer-cart-count" data-cart-count aria-label="0 items">0</span>', 'buyer/cart.php'],
 ];
 ?>
 <header class="buyer-header" data-buyer-id="<?php echo isset($currentUser['id']) ? (int) $currentUser['id'] : 0; ?>">
   <a class="buyer-logo" href="<?php echo url('buyer/home.php'); ?>">TECH<span>HUB</span></a>
   <form class="buyer-search" method="get" action="<?php echo htmlspecialchars(url('buyer/shops.php'), ENT_QUOTES, 'UTF-8'); ?>">
-    <span aria-hidden="true">🔍</span>
+    <span aria-hidden="true"><?php echo ui_icon('search', 16); ?></span>
     <input type="search" name="q" value="<?php echo isset($_GET['q']) && is_string($_GET['q']) ? htmlspecialchars($_GET['q'], ENT_QUOTES, 'UTF-8') : ''; ?>" placeholder="Search products, categories or shops" aria-label="Search products, categories or shops">
     <button type="submit" aria-label="Search">Search</button>
   </form>

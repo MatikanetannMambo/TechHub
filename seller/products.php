@@ -23,6 +23,7 @@ $formProductName = $editingProduct['name'] ?? '';
 $formCategory = $editingProduct['category'] ?? '';
 $formPrice = isset($editingProduct['price']) ? (string) $editingProduct['price'] : '';
 $formCondition = $editingProduct['condition'] ?? '';
+$formUsageCount = isset($editingProduct['usage_count']) && $editingProduct['usage_count'] !== null ? (string) $editingProduct['usage_count'] : '';
 $formUsage = '';
 $formDescription = $editingProduct['description'] ?? '';
 $formSpecifications = [];
@@ -39,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $formCategory = isset($_POST['category']) && is_string($_POST['category']) ? $_POST['category'] : '';
   $formPrice = isset($_POST['price']) && is_string($_POST['price']) ? $_POST['price'] : '';
   $formCondition = isset($_POST['condition']) && is_string($_POST['condition']) ? $_POST['condition'] : '';
+  $formUsageCount = isset($_POST['usage_count']) && is_string($_POST['usage_count']) ? trim($_POST['usage_count']) : '';
   $formUsage = isset($_POST['usage_details']) && is_string($_POST['usage_details']) ? trim($_POST['usage_details']) : '';
   $formDescription = isset($_POST['description']) && is_string($_POST['description']) ? trim($_POST['description']) : '';
   $postedFeatures = $_POST['spec_feature'] ?? [];
@@ -63,6 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       'category' => $formCategory,
       'price' => $formPrice,
       'condition' => $formCondition,
+      'usage_count' => $formUsageCount,
       'description' => $formDescription,
       'specifications' => $formSpecifications,
     ]);
@@ -256,6 +259,11 @@ if ($activeView === 'available') {
                 <?php endforeach; ?>
               </select>
               <small>Like new: minimal wear. Very Good: light wear. Good: visible wear but functional. Fair: noticeable wear; disclose defects below.</small>
+            </div>
+            <div class="form-row">
+              <label for="usage-count">Usage count (optional)</label>
+              <input id="usage-count" name="usage_count" type="number" min="0" step="1" value="<?php echo htmlspecialchars($formUsageCount, ENT_QUOTES, 'UTF-8'); ?>" placeholder="e.g. 12">
+              <small>Enter the approximate number of uses as a whole number, or leave blank if unknown.</small>
             </div>
             <div class="form-row">
               <label for="usage-details">Usage details</label>

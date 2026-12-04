@@ -75,7 +75,7 @@ $cartCatalogJson = json_encode($cartCatalog, JSON_HEX_TAG | JSON_HEX_APOS | JSON
   <div class="wrapper">
     <div class="breadcrumb">Home / Cart</div>
     <h1 class="page-title">Your cart</h1>
-    <p class="page-sub">Selected items — update quantity or remove an item.</p>
+    <p class="page-sub">Selected items: update quantity or remove an item.</p>
     <p class="cart-action-status" id="cart-action-status" role="status" aria-live="polite"></p>
     <div class="cart-columns" aria-hidden="true"><span>Selected item</span><span>Quantity</span><span>Total</span></div>
     <div id="cart-items" data-browse-url="<?php echo htmlspecialchars(url('buyer/shops.php'), ENT_QUOTES, 'UTF-8'); ?>" aria-live="polite">

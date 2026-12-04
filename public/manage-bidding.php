@@ -54,7 +54,7 @@ $availableBids = get_active_auctions();
 <body>
   <header class="header">
     <div class="logo">TECH<span>HUB</span></div>
-    <div class="header-center"><div class="search"><span>🔍</span><input type="search" placeholder="Search products, categories or shops"></div></div>
+    <div class="header-center"><div class="search"><span><?php echo ui_icon('search', 16); ?></span><input type="search" placeholder="Search products, categories or shops"></div></div>
     <a class="sign-in" href="<?php echo url('index.php'); ?>">Sign in / Register</a>
   </header>
   <nav class="nav">
@@ -63,7 +63,7 @@ $availableBids = get_active_auctions();
     <a href="<?php echo url('public/categories.php'); ?>">Categories</a>
     <a class="active" href="<?php echo url('public/manage-bidding.php'); ?>">Manage Bidding</a>
     <a href="<?php echo url('public/manage-trading.php'); ?>">Manage Trading</a>
-    <a class="nav-right" href="<?php echo url('index.php?next=buyer/cart.php'); ?>">🛒 Cart</a>
+    <a class="nav-right" href="<?php echo url('index.php?next=buyer/cart.php'); ?>"><?php echo ui_icon('cart', 15); ?> Cart</a>
   </nav>
   <main class="wrapper">
     <div class="breadcrumb">Home / Manage bidding</div>

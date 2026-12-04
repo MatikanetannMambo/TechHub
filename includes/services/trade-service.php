@@ -76,6 +76,14 @@ function submit_trade_offer(int $buyerId, int $listingId, string $offeredItemTex
         return ['ok' => false, 'error' => 'You cannot submit a trade offer on your own listing.'];
     }
 
+    $dupStmt = $pdo->prepare(
+        "SELECT 1 FROM trade_offers WHERE trade_listing_id = :lid AND buyer_id = :bid AND status = 'pending' LIMIT 1"
+    );
+    $dupStmt->execute([':lid' => $listingId, ':bid' => $buyerId]);
+    if ($dupStmt->fetchColumn()) {
+        return ['ok' => false, 'error' => 'You already have a pending trade offer on this listing.'];
+    }
+
     $ins = $pdo->prepare(
         "INSERT INTO trade_offers (trade_listing_id, buyer_id, offered_item_text, message, status)
          VALUES (:lid, :bid, :item, :msg, 'pending')"
@@ -143,5 +151,125 @@ function respond_to_trade_offer(int $sellerId, int $offerId, string $decision): 
     } catch (Throwable $e) {
         $pdo->rollBack();
         return ['ok' => false, 'error' => 'Unable to update trade offer right now.'];
+    }
+}
+
+function get_seller_trade_listings(int $sellerId): array
+{
+    $stmt = db()->prepare(
+        "SELECT tl.*, p.slug AS product_slug, p.name AS product_name, p.condition_label, p.stock_quantity,
+                (SELECT COUNT(*) FROM trade_offers o WHERE o.trade_listing_id = tl.id AND o.status = 'pending') AS pending_offers_count
+         FROM trade_listings tl
+         INNER JOIN products p ON p.id = tl.product_id
+         WHERE tl.seller_id = :seller_id
+         ORDER BY tl.created_at DESC, tl.id DESC"
+    );
+    $stmt->execute([':seller_id' => $sellerId]);
+    return $stmt->fetchAll();
+}
+
+function create_trade_listing(int $sellerId, string $productSlug, string $lookingFor, string $description = ''): array
+{
+    $looking = trim($lookingFor);
+    $desc = trim($description);
+
+    if ($looking === '' || mb_strlen($looking) > 255) {
+        return ['ok' => false, 'error' => 'Specify what you are looking for in exchange (up to 255 characters).'];
+    }
+
+    $pdo = db();
+    $pStmt = $pdo->prepare('SELECT id, seller_id, status, stock_quantity FROM products WHERE slug = :slug LIMIT 1');
+    $pStmt->execute([':slug' => trim($productSlug)]);
+    $product = $pStmt->fetch();
+
+    if (!$product || (int) $product['seller_id'] !== $sellerId) {
+        return ['ok' => false, 'error' => 'You can only list your own product for trade.'];
+    }
+    if ($product['status'] !== 'active') {
+        return ['ok' => false, 'error' => 'Only active approved products can be listed for trade.'];
+    }
+    if ((int) $product['stock_quantity'] <= 0) {
+        return ['ok' => false, 'error' => 'Out-of-stock products cannot be listed for trade.'];
+    }
+
+    $dupStmt = $pdo->prepare(
+        "SELECT 1 FROM trade_listings WHERE product_id = :pid AND status IN ('open', 'paused') LIMIT 1"
+    );
+    $dupStmt->execute([':pid' => (int) $product['id']]);
+    if ($dupStmt->fetchColumn()) {
+        return ['ok' => false, 'error' => 'This product already has an active trade listing.'];
+    }
+
+    $ins = $pdo->prepare(
+        "INSERT INTO trade_listings (product_id, seller_id, looking_for, description, status)
+         VALUES (:pid, :sid, :looking, :desc, 'open')"
+    );
+    $ins->execute([
+        ':pid' => (int) $product['id'],
+        ':sid' => $sellerId,
+        ':looking' => $looking,
+        ':desc' => $desc !== '' ? $desc : null,
+    ]);
+
+    return ['ok' => true, 'error' => '', 'listing_id' => (int) $pdo->lastInsertId()];
+}
+
+function close_seller_trade_listing(int $sellerId, int $listingId): array
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare('SELECT id, seller_id, status FROM trade_listings WHERE id = :id FOR UPDATE');
+        $stmt->execute([':id' => $listingId]);
+        $listing = $stmt->fetch();
+
+        if (!$listing || (int) $listing['seller_id'] !== $sellerId) {
+            $pdo->rollBack();
+            return ['ok' => false, 'error' => 'Trade listing not found for your account.'];
+        }
+        if (!in_array($listing['status'], ['open', 'paused'], true)) {
+            $pdo->rollBack();
+            return ['ok' => false, 'error' => 'Only open or paused trade listings can be closed.'];
+        }
+
+        $pdo->prepare("UPDATE trade_listings SET status = 'cancelled' WHERE id = :id")
+            ->execute([':id' => $listingId]);
+        $pdo->prepare("UPDATE trade_offers SET status = 'cancelled' WHERE trade_listing_id = :lid AND status = 'pending'")
+            ->execute([':lid' => $listingId]);
+
+        $pdo->commit();
+        return ['ok' => true, 'error' => ''];
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        return ['ok' => false, 'error' => 'Unable to close trade listing right now.'];
+    }
+}
+
+function withdraw_trade_offer(int $buyerId, int $offerId): array
+{
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare('SELECT id, buyer_id, status FROM trade_offers WHERE id = :id FOR UPDATE');
+        $stmt->execute([':id' => $offerId]);
+        $offer = $stmt->fetch();
+
+        if (!$offer || (int) $offer['buyer_id'] !== $buyerId) {
+            $pdo->rollBack();
+            return ['ok' => false, 'error' => 'Trade offer not found for your account.'];
+        }
+        if ($offer['status'] !== 'pending') {
+            $pdo->rollBack();
+            return ['ok' => false, 'error' => 'Only pending trade offers can be withdrawn.'];
+        }
+
+        $pdo->prepare("UPDATE trade_offers SET status = 'withdrawn' WHERE id = :id")
+            ->execute([':id' => $offerId]);
+
+        $pdo->commit();
+        return ['ok' => true, 'error' => ''];
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        return ['ok' => false, 'error' => 'Unable to withdraw trade offer right now.'];
     }
 }

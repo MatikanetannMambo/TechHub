@@ -146,7 +146,7 @@ $history = $selectedAuction ? get_auction_bid_history($selectedId) : [];
         </aside>
       </div>
       <?php if ($selectedAuction): ?>
-        <h2 style="font-size:15px;margin:8px 0 12px;">Bid history — <?php echo htmlspecialchars($selectedAuction['product_name'], ENT_QUOTES, 'UTF-8'); ?></h2>
+        <h2 style="font-size:15px;margin:8px 0 12px;">Bid history: <?php echo htmlspecialchars($selectedAuction['product_name'], ENT_QUOTES, 'UTF-8'); ?></h2>
         <div class="card">
           <table>
             <thead><tr><th>Bidder</th><th>Bid amount</th><th>Placed</th><th>Result</th></tr></thead>

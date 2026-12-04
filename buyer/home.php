@@ -56,12 +56,12 @@ $currentUser = require_role('buyer');
       <p>Explore gadget listings, compare product details, and use the buyer tools to follow your orders, bids, and trade offers. Choose a section below to continue.</p>
     </section>
     <div class="grid">
-      <a class="card" href="<?php echo url('buyer/shops.php'); ?>"><span class="card-icon">🛍️</span><h2>Browse products</h2><p>Explore listed gadgets and shops by category.</p><span class="arrow">Browse shops →</span></a>
-      <a class="card" href="<?php echo url('buyer/shops.php'); ?>"><span class="card-icon">▦</span><h2>Browse &amp; shops</h2><p>Browse available products and filter by gadget category.</p><span class="arrow">Browse products →</span></a>
-      <a class="card" href="<?php echo url('buyer/orders.php'); ?>"><span class="card-icon">📦</span><h2>My orders</h2><p>Review your order list and order statuses.</p><span class="arrow">View orders →</span></a>
-      <a class="card" href="<?php echo url('buyer/manage-bidding.php'); ?>"><span class="card-icon">🏷️</span><h2>Manage Bidding</h2><p>Review your bids, open auctions, and bidding activities.</p><span class="arrow">Open bidding →</span></a>
-      <a class="card" href="<?php echo url('buyer/manage-trading.php'); ?>"><span class="card-icon">🔁</span><h2>Manage Trading</h2><p>Review your trade offers and check their current status.</p><span class="arrow">Open trading →</span></a>
-      <a class="card" href="<?php echo url('buyer/account.php'); ?>"><span class="card-icon">👤</span><h2>My account</h2><p>View your buyer profile and account activity.</p><span class="arrow">Open account →</span></a>
+      <a class="card" href="<?php echo url('buyer/shops.php'); ?>"><span class="card-icon"><?php echo ui_icon('shop', 24); ?></span><h2>Browse products</h2><p>Explore listed gadgets and shops by category.</p><span class="arrow">Browse shops →</span></a>
+      <a class="card" href="<?php echo url('buyer/shops.php'); ?>"><span class="card-icon"><?php echo ui_icon('search', 24); ?></span><h2>Browse &amp; shops</h2><p>Browse available products and filter by gadget category.</p><span class="arrow">Browse products →</span></a>
+      <a class="card" href="<?php echo url('buyer/orders.php'); ?>"><span class="card-icon"><?php echo ui_icon('package', 24); ?></span><h2>My orders</h2><p>Review your order list and order statuses.</p><span class="arrow">View orders →</span></a>
+      <a class="card" href="<?php echo url('buyer/manage-bidding.php'); ?>"><span class="card-icon"><?php echo ui_icon('tag', 24); ?></span><h2>Manage Bidding</h2><p>Review your bids, open auctions, and bidding activities.</p><span class="arrow">Open bidding →</span></a>
+      <a class="card" href="<?php echo url('buyer/manage-trading.php'); ?>"><span class="card-icon"><?php echo ui_icon('repeat', 24); ?></span><h2>Manage Trading</h2><p>Review your trade offers and check their current status.</p><span class="arrow">Open trading →</span></a>
+      <a class="card" href="<?php echo url('buyer/account.php'); ?>"><span class="card-icon"><?php echo ui_icon('user', 24); ?></span><h2>My account</h2><p>View your buyer profile and account activity.</p><span class="arrow">Open account →</span></a>
     </div>
   </main>
   <?php include '../includes/buyer-footer.php'; ?>

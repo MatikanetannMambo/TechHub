@@ -3,8 +3,24 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/guards.php';
 require_once __DIR__ . '/../includes/services/trade-service.php';
 $currentUser = require_role('buyer');
-$myTrades = get_buyer_trade_offers((int) $currentUser['id']);
 $tradeNotice = get_flash('buyer_trade_notice') ?? '';
+$tradeError = '';
+
+if (is_post()) {
+    if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
+        $tradeError = 'Your session expired. Please refresh and try again.';
+    } elseif (($_POST['action'] ?? '') === 'withdraw') {
+        $offerId = (int) ($_POST['offer_id'] ?? 0);
+        $res = withdraw_trade_offer((int) $currentUser['id'], $offerId);
+        if ($res['ok']) {
+            set_flash('buyer_trade_notice', 'Trade offer withdrawn.');
+            redirect('buyer/my-trades.php');
+        }
+        $tradeError = $res['error'];
+    }
+}
+
+$myTrades = get_buyer_trade_offers((int) $currentUser['id']);
 
 $selectedTrade = null;
 $selectedId = (int) ($_GET['id'] ?? 0);
@@ -80,11 +96,20 @@ foreach ($myTrades as $trade) {
       <a href="<?php echo url('buyer/my-trades.php'); ?>" class="tab active">My trade</a>
     </div>
     <?php if ($tradeNotice !== ''): ?><div class="notice" role="status"><?php echo e($tradeNotice); ?></div><?php endif; ?>
+    <?php if ($tradeError !== ''): ?><div class="notice" role="alert" style="background:#fbeaea;color:#c9302c;border-color:#f5c6cb;"><?php echo e($tradeError); ?></div><?php endif; ?>
     <?php if ($selectedTrade): ?>
       <div class="detail-card">
         <h2>Offer for <?php echo htmlspecialchars($selectedTrade['product_name'], ENT_QUOTES, 'UTF-8'); ?></h2>
         <p>You offered: <strong><?php echo htmlspecialchars($selectedTrade['offered_item_text'], ENT_QUOTES, 'UTF-8'); ?></strong></p>
         <p>Status: <strong><?php echo htmlspecialchars(ucfirst((string) $selectedTrade['status']), ENT_QUOTES, 'UTF-8'); ?></strong></p>
+        <?php if ($selectedTrade['status'] === 'pending'): ?>
+          <form method="post" action="<?php echo htmlspecialchars(url('buyer/my-trades.php'), ENT_QUOTES, 'UTF-8'); ?>" style="display:inline;margin-right:8px;">
+            <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
+            <input type="hidden" name="action" value="withdraw">
+            <input type="hidden" name="offer_id" value="<?php echo (int) $selectedTrade['id']; ?>">
+            <button class="btn" type="submit" style="background:#c9302c;border:0;cursor:pointer;">Withdraw offer</button>
+          </form>
+        <?php endif; ?>
         <a class="btn" href="<?php echo url('buyer/trading.php'); ?>">Browse available trades</a>
       </div>
     <?php endif; ?>

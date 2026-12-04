@@ -11,6 +11,7 @@ foreach ($products as $id => $product) {
   $cartCatalog[$id] = [
     'name' => $product['name'],
     'price' => (float) $product['price'],
+    'stock' => (int) $product['stock_quantity'],
     'image' => url($product['images'][0]),
   ];
 }
@@ -50,7 +51,7 @@ if (is_post()) {
     ]);
     unset($_SESSION['_checkout_token']);
     if ($result['ok']) {
-      set_flash('buyer_order_notice', 'Order placed (' . implode(', ', $result['order_numbers']) . ' — ' . payment_status_label((string) $result['payment_status']) . ').');
+      set_flash('buyer_order_notice', 'Order placed (' . implode(', ', $result['order_numbers']) . ' - ' . payment_status_label((string) $result['payment_status']) . ').');
       redirect('buyer/orders.php?placed=1');
     }
     $error = $result['error'];
@@ -88,6 +89,11 @@ $checkoutToken = (string) $_SESSION['_checkout_token'];
   .payment-option { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid #ddd; border-radius: 6px; background: #fafafa; cursor: pointer; transition: border-color .15s, background .15s; }
   .payment-option input { width: auto; margin-top: 3px; }
   .payment-option.is-selected { border-color: #2e8b57; background: #e6f2ec; }
+  .payment-badge { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 26px; border-radius: 4px; font-size: 10px; font-weight: bold; letter-spacing: 0.4px; flex-shrink: 0; margin-top: 2px; border: 1px solid #d5ded8; background: #fff; color: #1f3d2b; }
+  .payment-badge.visa { color: #1a1f71; border-color: #c5cbe8; }
+  .payment-badge.mastercard { color: #eb001b; border-color: #f3c6c6; }
+  .payment-badge.gcash { color: #007dfe; border-color: #bddbff; }
+  .payment-badge.maya { color: #00b359; border-color: #b7ebd0; }
   .payment-option strong { display: block; font-size: 13px; color: #222; }
   .payment-option small { display: block; font-size: 11px; color: #666; margin-top: 2px; line-height: 1.4; }
   .mock-panel { display: none; margin-top: 18px; padding: 18px; border: 1px solid #b8dcc8; border-radius: 6px; background: #f4faf7; }
@@ -140,28 +146,33 @@ $checkoutToken = (string) $_SESSION['_checkout_token'];
           <div class="payment-options" id="payment-options">
             <label class="payment-option<?php echo $paymentMethod === 'cod' ? ' is-selected' : ''; ?>">
               <input type="radio" name="payment_method" value="cod"<?php echo $paymentMethod === 'cod' ? ' checked' : ''; ?>>
+              <span class="payment-badge" aria-hidden="true">COD</span>
               <span><strong>Cash on Delivery (COD)</strong><small>Pay upon delivery. Status: Awaiting collection.</small></span>
             </label>
             <label class="payment-option<?php echo $paymentMethod === 'card_visa' ? ' is-selected' : ''; ?>">
               <input type="radio" name="payment_method" value="card_visa"<?php echo $paymentMethod === 'card_visa' ? ' checked' : ''; ?>>
+              <span class="payment-badge visa" aria-hidden="true">VISA</span>
               <span><strong>Visa (Mock Only)</strong><small>Simulated card confirmation. No card number needed.</small></span>
             </label>
             <label class="payment-option<?php echo $paymentMethod === 'card_mastercard' ? ' is-selected' : ''; ?>">
               <input type="radio" name="payment_method" value="card_mastercard"<?php echo $paymentMethod === 'card_mastercard' ? ' checked' : ''; ?>>
+              <span class="payment-badge mastercard" aria-hidden="true">MC</span>
               <span><strong>Mastercard (Mock Only)</strong><small>Simulated card confirmation. No card number needed.</small></span>
             </label>
             <label class="payment-option<?php echo $paymentMethod === 'ewallet_gcash' ? ' is-selected' : ''; ?>">
               <input type="radio" name="payment_method" value="ewallet_gcash"<?php echo $paymentMethod === 'ewallet_gcash' ? ' checked' : ''; ?>>
+              <span class="payment-badge gcash" aria-hidden="true">GCash</span>
               <span><strong>GCash (Mock Only)</strong><small>Simulated e-wallet confirmation. No PIN/OTP needed.</small></span>
             </label>
             <label class="payment-option<?php echo $paymentMethod === 'ewallet_maya' ? ' is-selected' : ''; ?>">
               <input type="radio" name="payment_method" value="ewallet_maya"<?php echo $paymentMethod === 'ewallet_maya' ? ' checked' : ''; ?>>
+              <span class="payment-badge maya" aria-hidden="true">Maya</span>
               <span><strong>Maya (Mock Only)</strong><small>Simulated e-wallet confirmation. No PIN/OTP needed.</small></span>
             </label>
           </div>
         </div>
         <div class="mock-panel" id="mock-payment-panel" aria-live="polite">
-          <h3>Simulated Payment Confirmation — <span id="mock-method-label"></span></h3>
+          <h3>Simulated Payment Confirmation: <span id="mock-method-label"></span></h3>
           <p><strong>Notice:</strong> This is a simulated payment flow. No real money is collected and no real card numbers, PINs, or OTPs are requested. Choose a reproducible test outcome below:</p>
           <div class="mock-actions">
             <button type="button" class="btn-checkout" data-mock-submit="success">Confirm Simulated Payment (Success)</button>
@@ -209,7 +220,7 @@ $checkoutToken = (string) $_SESSION['_checkout_token'];
         var row = document.createElement('div');
         row.className = 'checkout-summary-row';
         var left = document.createElement('span');
-        left.textContent = item.name + ' × ' + qty;
+        left.textContent = item.name + ' × ' + qty + (item.stock !== undefined && qty > item.stock ? ' (Exceeds available stock: ' + item.stock + ')' : '');
         var right = document.createElement('span');
         right.textContent = '₱' + line.toLocaleString('en-PH');
         row.appendChild(left);
@@ -252,13 +263,14 @@ $checkoutToken = (string) $_SESSION['_checkout_token'];
       });
       syncPaymentUI();
 
-      document.querySelectorAll('[data-mock-submit]').forEach(function (btn) {
+      var mockButtons = document.querySelectorAll('[data-mock-submit]');
+      mockButtons.forEach(function (btn) {
         btn.addEventListener('click', function () {
           if (formEl && !formEl.reportValidity()) {
             return;
           }
           mockOutcomeInput.value = btn.dataset.mockSubmit;
-          btn.disabled = true;
+          mockButtons.forEach(function (b) { b.disabled = true; });
           formEl.submit();
         });
       });

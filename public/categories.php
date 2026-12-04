@@ -76,7 +76,7 @@ if (!$featuredProducts && $products) {
 <body>
   <div class="header">
     <div class="logo">TECH<span class="light">HUB</span></div>
-    <div class="header-center"><div class="search-bar"><span>🔍</span><input type="text" placeholder="Search products, categories or shops"></div></div>
+    <div class="header-center"><div class="search-bar"><span><?php echo ui_icon('search', 16); ?></span><input type="text" placeholder="Search products, categories or shops"></div></div>
     <a href="<?php echo url('index.php'); ?>" class="btn-signin">Sign in / Register</a>
   </div>
 
@@ -86,7 +86,7 @@ if (!$featuredProducts && $products) {
     <a href="<?php echo url('public/categories.php'); ?>" class="active">Categories</a>
     <a href="<?php echo url('public/manage-bidding.php'); ?>">Manage Bidding</a>
     <a href="<?php echo url('public/manage-trading.php'); ?>">Manage Trading</a>
-    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right">Cart 🛒</a>
+    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right"><?php echo ui_icon('cart', 15); ?> Cart</a>
   </div>
 
   <div class="wrapper">
@@ -94,7 +94,7 @@ if (!$featuredProducts && $products) {
       <div class="hero-left">
         <div class="breadcrumb">Home / Categories</div>
         <h1>Find your next device</h1>
-        <p>Explore new arrivals, used products and featured listings. Browse freely — no account needed.</p>
+        <p>Explore new arrivals, used products and featured listings. Browse freely with no account needed.</p>
         <div class="hero-buttons">
           <a href="<?php echo url('public/shops.php'); ?>" class="btn-solid">Browse Shops</a>
           <a href="#" class="btn-outline">Explore Categories</a>
@@ -106,10 +106,10 @@ if (!$featuredProducts && $products) {
     <div class="section">
       <div class="section-head"><h2>Categories</h2><a href="#">View all categories →</a></div>
       <div class="cat-row">
-        <a href="<?php echo url('public/shops.php?category=Smartphones'); ?>" class="cat-card"><span class="cat-icon">📱</span><div class="cat-info"><strong>Smartphones</strong><span>Browse products →</span></div></a>
-        <a href="<?php echo url('public/shops.php?category=Laptops'); ?>" class="cat-card"><span class="cat-icon">💻</span><div class="cat-info"><strong>Laptops</strong><span>Browse products →</span></div></a>
-        <a href="<?php echo url('public/shops.php?category=Tablets'); ?>" class="cat-card"><span class="cat-icon">📲</span><div class="cat-info"><strong>Tablets</strong><span>Browse products →</span></div></a>
-        <a href="<?php echo url('public/shops.php?category=Cameras'); ?>" class="cat-card"><span class="cat-icon">📷</span><div class="cat-info"><strong>Cameras</strong><span>Browse products →</span></div></a>
+        <a href="<?php echo url('public/shops.php?category=Smartphones'); ?>" class="cat-card"><span class="cat-icon"><?php echo ui_icon('smartphone', 22); ?></span><div class="cat-info"><strong>Smartphones</strong><span>Browse products →</span></div></a>
+        <a href="<?php echo url('public/shops.php?category=Laptops'); ?>" class="cat-card"><span class="cat-icon"><?php echo ui_icon('laptop', 22); ?></span><div class="cat-info"><strong>Laptops</strong><span>Browse products →</span></div></a>
+        <a href="<?php echo url('public/shops.php?category=Tablets'); ?>" class="cat-card"><span class="cat-icon"><?php echo ui_icon('tablet', 22); ?></span><div class="cat-info"><strong>Tablets</strong><span>Browse products →</span></div></a>
+        <a href="<?php echo url('public/shops.php?category=Cameras'); ?>" class="cat-card"><span class="cat-icon"><?php echo ui_icon('camera', 22); ?></span><div class="cat-info"><strong>Cameras</strong><span>Browse products →</span></div></a>
       </div>
     </div>
 

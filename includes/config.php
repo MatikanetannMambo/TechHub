@@ -27,15 +27,28 @@ function buyer_destination($destination) {
         return $destination;
     }
 
-    if (preg_match('~\Abuyer/(place-bid|make-trade-offer)\.php\?id=([a-z0-9-]+)\z~', $destination, $matches)) {
-        require_once __DIR__ . '/marketplace-data.php';
-        $availableItems = $matches[1] === 'place-bid' ? $availableBids : $availableTrades;
-        $availableIds = array_column($availableItems, 'id');
-        if (in_array($matches[2], $availableIds, true)) {
-            return $destination;
+    if (preg_match('~\Abuyer/(place-bid|make-trade-offer)\.php\?id=(\d+)\z~', $destination, $matches)) {
+        $entityId = (int) $matches[2];
+        if ($entityId <= 0 || !function_exists('db')) {
+            return '';
+        }
+
+        try {
+            if ($matches[1] === 'place-bid') {
+                $stmt = db()->prepare("SELECT 1 FROM auctions WHERE id = :id AND status = 'active' AND ends_at > NOW() LIMIT 1");
+            } else {
+                $stmt = db()->prepare("SELECT 1 FROM trade_listings WHERE id = :id AND status = 'open' LIMIT 1");
+            }
+            $stmt->execute([':id' => $entityId]);
+            if ($stmt->fetchColumn()) {
+                return $destination;
+            }
+        } catch (Throwable $e) {
+            error_log('[TechHub Destination] ' . $e->getMessage());
         }
     }
 
     return '';
 }
+require_once __DIR__ . '/functions.php';
 ?>

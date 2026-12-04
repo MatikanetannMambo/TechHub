@@ -93,7 +93,7 @@ $loginUrl = url('index.php' . ($next !== '' ? '?next=' . rawurlencode($next) : '
   <div class="header">
     <div class="logo">TECH<span class="light">HUB</span></div>
     <div class="header-center">
-      <div class="search-bar"><span>🔍</span><input type="text" placeholder="Search products, categories or shops"></div>
+      <div class="search-bar"><span><?php echo ui_icon('search', 16); ?></span><input type="text" placeholder="Search products, categories or shops"></div>
     </div>
     <a href="<?php echo htmlspecialchars($loginUrl, ENT_QUOTES, 'UTF-8'); ?>" class="btn-signin">Sign in / Register</a>
   </div>
@@ -104,7 +104,7 @@ $loginUrl = url('index.php' . ($next !== '' ? '?next=' . rawurlencode($next) : '
     <a href="<?php echo url('public/categories.php'); ?>">Categories</a>
     <a href="<?php echo url('public/manage-bidding.php'); ?>">Manage Bidding</a>
     <a href="<?php echo url('public/manage-trading.php'); ?>">Manage Trading</a>
-    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right">Cart 🛒</a>
+    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right"><?php echo ui_icon('cart', 15); ?> Cart</a>
   </div>
 
   <div class="page-head">
@@ -142,10 +142,10 @@ $loginUrl = url('index.php' . ($next !== '' ? '?next=' . rawurlencode($next) : '
     <div class="actions-card">
       <h2>Your Account Actions</h2>
       <p class="desc">Once registered, your TechHub account unlocks the full marketplace experience.</p>
-      <div class="action-item"><span class="action-icon">🛒</span><div><strong>Add to Cart</strong><span class="desc">Build your basket and check out seamlessly.</span></div></div>
-      <div class="action-item"><span class="action-icon">🏷️</span><div><strong>Manage Bidding</strong><span class="desc">Place, track and manage all your bids in one place.</span></div></div>
-      <div class="action-item"><span class="action-icon">🔁</span><div><strong>Trade &amp; Exchange</strong><span class="desc">View and negotiate trade offers with other members.</span></div></div>
-      <div class="action-item"><span class="action-icon">⭐</span><div><strong>Submit Reviews</strong><span class="desc">Share your experience and rate sellers and products.</span></div></div>
+      <div class="action-item"><span class="action-icon"><?php echo ui_icon('cart', 20); ?></span><div><strong>Add to Cart</strong><span class="desc">Build your basket and check out seamlessly.</span></div></div>
+      <div class="action-item"><span class="action-icon"><?php echo ui_icon('tag', 20); ?></span><div><strong>Manage Bidding</strong><span class="desc">Place, track and manage all your bids in one place.</span></div></div>
+      <div class="action-item"><span class="action-icon"><?php echo ui_icon('repeat', 20); ?></span><div><strong>Trade &amp; Exchange</strong><span class="desc">View and negotiate trade offers with other members.</span></div></div>
+      <div class="action-item"><span class="action-icon"><?php echo ui_icon('check', 20); ?></span><div><strong>Submit Reviews</strong><span class="desc">Share your experience and rate sellers and products.</span></div></div>
       <a href="<?php echo url('public/home.php'); ?>" class="btn-return">Return to public home</a>
     </div>
   </div>

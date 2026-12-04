@@ -38,6 +38,9 @@ function db(): PDO
     $username = (string) ($config['username'] ?? 'root');
     $password = (string) ($config['password'] ?? '');
     $charset = (string) ($config['charset'] ?? 'utf8mb4');
+    if (!in_array($charset, ['utf8mb4', 'utf8'], true)) {
+        $charset = 'utf8mb4';
+    }
 
     $dsn = sprintf(
         'mysql:host=%s;port=%s;dbname=%s;charset=%s',

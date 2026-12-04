@@ -42,7 +42,7 @@
     <div class="logo">TECH<span class="light">HUB</span></div>
     <div class="header-center">
       <div class="search-bar">
-        <span>🔍</span>
+        <span><?php echo ui_icon('search', 16); ?></span>
         <input type="text" placeholder="Search products, categories or shops">
       </div>
     </div>
@@ -55,7 +55,7 @@
     <a href="<?php echo url('public/categories.php'); ?>">Categories</a>
     <a href="<?php echo url('public/manage-bidding.php'); ?>">Manage Bidding</a>
     <a href="<?php echo url('public/manage-trading.php'); ?>">Manage Trading</a>
-    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right">Cart 🛒</a>
+    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right"><?php echo ui_icon('cart', 15); ?> Cart</a>
   </div>
 
   <div class="wrapper">
@@ -66,7 +66,7 @@
     <div class="home-card">
       <h2>Welcome to the TechHub Marketplace</h2>
       <p class="sub">Public introduction and overview</p>
-      <p>TechHub is a curated B2B marketplace connecting technology vendors, resellers and enterprise buyers. Browse hardware, software licences, managed services and specialist peripherals — all in one place.</p>
+      <p>TechHub is a curated B2B marketplace connecting technology vendors, resellers and enterprise buyers. Browse hardware, software licences, managed services and specialist peripherals, all in one place.</p>
       <p>Whether you're sourcing bulk devices for your organisation or listing products as a verified supplier, TechHub provides transparent pricing, verified seller profiles and streamlined procurement workflows.</p>
       <a href="<?php echo url('public/about.php'); ?>" class="learn-more">Learn More → About us</a>
     </div>

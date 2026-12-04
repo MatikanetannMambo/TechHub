@@ -98,16 +98,16 @@ if (!$featuredProducts && $products) {
           <a href="#categories" class="btn-outline">Explore Categories</a>
         </div>
       </div>
-      <div class="hero-image" aria-hidden="true"><span>💻</span><span>📱</span><span>🎧</span></div>
+      <div class="hero-image" aria-hidden="true"><span><?php echo ui_icon('laptop', 36); ?></span><span><?php echo ui_icon('smartphone', 36); ?></span><span><?php echo ui_icon('headphones', 36); ?></span></div>
     </div>
 
     <div class="section" id="categories">
       <div class="section-head"><h2>Categories</h2><a href="#categories">View all categories →</a></div>
       <div class="cat-row">
-        <a href="<?php echo url('buyer/shops.php?category=Smartphones'); ?>" class="cat-card"><span class="cat-icon">📱</span><div class="cat-info"><strong>Smartphones</strong><span>Browse products →</span></div></a>
-        <a href="<?php echo url('buyer/shops.php?category=Laptops'); ?>" class="cat-card"><span class="cat-icon">💻</span><div class="cat-info"><strong>Laptops</strong><span>Browse products →</span></div></a>
-        <a href="<?php echo url('buyer/shops.php?category=Tablets'); ?>" class="cat-card"><span class="cat-icon">📲</span><div class="cat-info"><strong>Tablets</strong><span>Browse products →</span></div></a>
-        <a href="<?php echo url('buyer/shops.php?category=Cameras'); ?>" class="cat-card"><span class="cat-icon">📷</span><div class="cat-info"><strong>Cameras</strong><span>Browse products →</span></div></a>
+        <a href="<?php echo url('buyer/shops.php?category=Smartphones'); ?>" class="cat-card"><span class="cat-icon"><?php echo ui_icon('smartphone', 22); ?></span><div class="cat-info"><strong>Smartphones</strong><span>Browse products →</span></div></a>
+        <a href="<?php echo url('buyer/shops.php?category=Laptops'); ?>" class="cat-card"><span class="cat-icon"><?php echo ui_icon('laptop', 22); ?></span><div class="cat-info"><strong>Laptops</strong><span>Browse products →</span></div></a>
+        <a href="<?php echo url('buyer/shops.php?category=Tablets'); ?>" class="cat-card"><span class="cat-icon"><?php echo ui_icon('tablet', 22); ?></span><div class="cat-info"><strong>Tablets</strong><span>Browse products →</span></div></a>
+        <a href="<?php echo url('buyer/shops.php?category=Cameras'); ?>" class="cat-card"><span class="cat-icon"><?php echo ui_icon('camera', 22); ?></span><div class="cat-info"><strong>Cameras</strong><span>Browse products →</span></div></a>
       </div>
     </div>
 

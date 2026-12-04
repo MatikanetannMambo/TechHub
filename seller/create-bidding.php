@@ -11,7 +11,6 @@ $productId = $_POST['product_id'] ?? '';
 $startingBid = $_POST['starting_bid'] ?? '';
 $duration = $_POST['duration'] ?? '';
 $error = '';
-$created = false;
 $durations = ['1 day', '3 days', '5 days', '7 days'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -93,44 +92,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <a class="tab" href="<?php echo url('seller/winning-bids.php'); ?>">Winning Bids</a>
       </div>
       <div class="card">
-        <?php if ($created): ?>
-          <div class="notice info">Auction creation is not available yet. No auction was created.</div>
-          <a class="btn" href="<?php echo url('seller/bidding.php'); ?>">View bidding events</a>
-          <a class="outline" href="<?php echo url('seller/create-bidding.php'); ?>">Create another</a>
-        <?php else: ?>
-          <?php if ($error): ?><div class="notice error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
-          <div class="notice info">Auction creation is not available yet. Submitted details will not be saved.</div>
-          <form method="post" action="<?php echo htmlspecialchars(url('seller/create-bidding.php'), ENT_QUOTES, 'UTF-8'); ?>">
-            <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
-            <div class="grid">
-              <div class="field">
-                <label for="product_id">Product</label>
-                <select name="product_id" id="product_id" required>
-                  <option value="">Select an active product</option>
-                  <?php foreach ($products as $id => $p): ?>
-                    <option value="<?php echo htmlspecialchars($id, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $productId === $id ? 'selected' : ''; ?>><?php echo htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8'); ?></option>
-                  <?php endforeach; ?>
-                </select>
-              </div>
-              <div class="field">
-                <label for="starting_bid">Starting bid (₱)</label>
-                <input id="starting_bid" name="starting_bid" type="number" min="100" step="100" value="<?php echo htmlspecialchars((string) $startingBid, ENT_QUOTES, 'UTF-8'); ?>" required>
-              </div>
-            </div>
+        <?php if ($error): ?><div class="notice error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
+        <?php if (!$products): ?>
+          <div class="notice info">You do not have any active approved products available for auction.</div>
+        <?php endif; ?>
+        <form method="post" action="<?php echo htmlspecialchars(url('seller/create-bidding.php'), ENT_QUOTES, 'UTF-8'); ?>">
+          <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
+          <div class="grid">
             <div class="field">
-              <label for="duration">Auction duration</label>
-              <select id="duration" name="duration" required>
-                <option value="">Choose a duration</option>
-                <?php foreach ($durations as $option): ?>
-                  <option value="<?php echo htmlspecialchars($option, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $duration === $option ? 'selected' : ''; ?>><?php echo htmlspecialchars($option, ENT_QUOTES, 'UTF-8'); ?></option>
+              <label for="product_id">Product</label>
+              <select name="product_id" id="product_id" required>
+                <option value="">Select an active product</option>
+                <?php foreach ($products as $id => $p): ?>
+                  <option value="<?php echo htmlspecialchars($id, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $productId === $id ? 'selected' : ''; ?>><?php echo htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8'); ?></option>
                 <?php endforeach; ?>
               </select>
             </div>
-            <p class="help">Backend integration can later persist this product, starting amount, and end time as an auction record.</p>
-            <button class="btn" type="submit">Create auction</button>
-            <a class="outline" href="<?php echo url('seller/bidding.php'); ?>">Cancel</a>
-          </form>
-        <?php endif; ?>
+            <div class="field">
+              <label for="starting_bid">Starting bid (₱)</label>
+              <input id="starting_bid" name="starting_bid" type="number" min="100" step="100" value="<?php echo htmlspecialchars((string) $startingBid, ENT_QUOTES, 'UTF-8'); ?>" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="duration">Auction duration</label>
+            <select id="duration" name="duration" required>
+              <option value="">Choose a duration</option>
+              <?php foreach ($durations as $option): ?>
+                <option value="<?php echo htmlspecialchars($option, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $duration === $option ? 'selected' : ''; ?>><?php echo htmlspecialchars($option, ENT_QUOTES, 'UTF-8'); ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <p class="help">New auctions are queued for admin activation before buyers can place bids.</p>
+          <button class="btn" type="submit">Create auction</button>
+          <a class="outline" href="<?php echo url('seller/bidding.php'); ?>">Cancel</a>
+        </form>
       </div>
     </main>
     <?php include '../includes/seller-footer.php'; ?>

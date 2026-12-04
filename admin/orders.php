@@ -60,7 +60,7 @@ foreach ($orders as $o) {
 <?php if ($selectedOrder): ?>
 <div class="admin-detail-grid">
   <section class="admin-detail-panel" id="order-details">
-    <h2>Order details — <?php echo e($selectedOrder['order_number']); ?></h2>
+    <h2>Order details: <?php echo e($selectedOrder['order_number']); ?></h2>
     <?php foreach ($selectedOrder['items'] as $it): ?>
       <p><strong>Item:</strong> <?php echo e($it['product_name_snapshot']); ?> × <?php echo (int) $it['quantity']; ?></p>
     <?php endforeach; ?>

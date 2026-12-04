@@ -14,9 +14,94 @@ function get_active_categories(): array
     return $stmt->fetchAll();
 }
 
+function get_active_product_conditions(): array
+{
+    $stmt = db()->query(
+        "SELECT DISTINCT condition_label
+         FROM products
+         WHERE status = 'active'
+         ORDER BY condition_label ASC"
+    );
+    return $stmt->fetchAll(PDO::FETCH_COLUMN);
+}
+
+function parse_shop_filters(array $query, array $validCategories, array $validConditions): array
+{
+    $rawCategory = isset($query['category']) && is_string($query['category']) ? trim($query['category']) : '';
+    $activeCategory = '';
+    if ($rawCategory !== '' && strtolower($rawCategory) !== 'all') {
+        foreach ($validCategories as $catName) {
+            if (strcasecmp($rawCategory, (string) $catName) === 0) {
+                $activeCategory = (string) $catName;
+                break;
+            }
+        }
+    }
+
+    $searchTerm = isset($query['q']) && is_string($query['q']) ? substr(trim($query['q']), 0, 100) : '';
+
+    $filterError = '';
+    $minPrice = null;
+    $maxPrice = null;
+
+    $minPriceInput = isset($query['min_price']) && is_string($query['min_price']) ? trim($query['min_price']) : '';
+    if ($minPriceInput !== '') {
+        $parsedMin = filter_var($minPriceInput, FILTER_VALIDATE_FLOAT);
+        if ($parsedMin === false || $parsedMin < 0) {
+            $filterError = 'Enter a valid non-negative minimum price.';
+        } else {
+            $minPrice = (float) $parsedMin;
+        }
+    }
+
+    $maxPriceInput = isset($query['max_price']) && is_string($query['max_price']) ? trim($query['max_price']) : '';
+    if ($maxPriceInput !== '') {
+        $parsedMax = filter_var($maxPriceInput, FILTER_VALIDATE_FLOAT);
+        if ($parsedMax === false || $parsedMax < 0) {
+            $filterError = 'Enter a valid non-negative maximum price.';
+        } else {
+            $maxPrice = (float) $parsedMax;
+        }
+    }
+
+    if ($minPrice !== null && $maxPrice !== null && $minPrice > $maxPrice) {
+        $filterError = 'Minimum price cannot be greater than maximum price.';
+    }
+
+    $allowedUsage = ['0-10', '11-50', '51+', 'not-provided'];
+    $usageRange = isset($query['usage']) && is_string($query['usage']) && in_array($query['usage'], $allowedUsage, true)
+        ? $query['usage']
+        : '';
+
+    $selectedConditions = [];
+    if (isset($query['condition']) && is_array($query['condition'])) {
+        foreach ($query['condition'] as $cond) {
+            if (is_string($cond) && in_array($cond, $validConditions, true)) {
+                $selectedConditions[] = $cond;
+            }
+        }
+    }
+    $selectedConditions = array_values(array_unique($selectedConditions));
+
+    $sortOrder = isset($query['sort']) && is_string($query['sort']) && in_array($query['sort'], ['newest', 'price-low', 'price-high'], true)
+        ? $query['sort']
+        : 'newest';
+
+    return [
+        'category' => $activeCategory,
+        'q' => $searchTerm,
+        'min_price' => $minPrice,
+        'max_price' => $maxPrice,
+        'usage' => $usageRange,
+        'conditions' => $selectedConditions,
+        'sort' => $sortOrder,
+        'filter_error' => $filterError,
+    ];
+}
+
 function get_active_products(array $filters = []): array
 {
-    $sql = "SELECT p.id, p.slug, p.seller_id, p.name, p.condition_label, p.price, p.description, p.icon,
+    $sql = "SELECT p.id, p.slug, p.seller_id, p.name, p.condition_label, p.usage_count, p.price, p.description, p.icon,
                    p.stock_quantity, p.status, p.is_legacy_catalog_item, p.created_at,
                    c.slug AS category_slug, c.name AS category_name,
                    sp.shop_name
@@ -44,10 +129,36 @@ function get_active_products(array $filters = []): array
         $params[':cat_name'] = $category;
     }
 
-    $condition = trim((string) ($filters['condition'] ?? ''));
-    if ($condition !== '' && strtolower($condition) !== 'all') {
-        $sql .= ' AND p.condition_label = :condition_label';
-        $params[':condition_label'] = $condition;
+    $conditions = $filters['conditions'] ?? [];
+    if (is_array($conditions) && $conditions !== []) {
+        $condPlaceholders = [];
+        foreach (array_values($conditions) as $idx => $condValue) {
+            if (is_string($condValue) && trim($condValue) !== '') {
+                $paramName = ':cond_' . $idx;
+                $condPlaceholders[] = $paramName;
+                $params[$paramName] = trim($condValue);
+            }
+        }
+        if ($condPlaceholders !== []) {
+            $sql .= ' AND p.condition_label IN (' . implode(', ', $condPlaceholders) . ')';
+        }
+    } else {
+        $condition = trim((string) ($filters['condition'] ?? ''));
+        if ($condition !== '' && strtolower($condition) !== 'all') {
+            $sql .= ' AND p.condition_label = :condition_label';
+            $params[':condition_label'] = $condition;
+        }
+    }
+
+    $usage = trim((string) ($filters['usage'] ?? ''));
+    if ($usage === '0-10') {
+        $sql .= ' AND p.usage_count IS NOT NULL AND p.usage_count <= 10';
+    } elseif ($usage === '11-50') {
+        $sql .= ' AND p.usage_count IS NOT NULL AND p.usage_count BETWEEN 11 AND 50';
+    } elseif ($usage === '51+') {
+        $sql .= ' AND p.usage_count IS NOT NULL AND p.usage_count >= 51';
+    } elseif ($usage === 'not-provided') {
+        $sql .= ' AND p.usage_count IS NULL';
     }
 
     if (isset($filters['min_price']) && $filters['min_price'] !== '' && is_numeric($filters['min_price'])) {
@@ -62,7 +173,9 @@ function get_active_products(array $filters = []): array
 
     $sortAllowlist = [
         'price_asc' => 'p.price ASC, p.id ASC',
+        'price-low' => 'p.price ASC, p.id ASC',
         'price_desc' => 'p.price DESC, p.id ASC',
+        'price-high' => 'p.price DESC, p.id ASC',
         'name_asc' => 'p.name ASC, p.id ASC',
         'newest' => 'p.created_at DESC, p.id DESC',
         'default' => 'p.id ASC',
@@ -104,6 +217,7 @@ function get_active_products(array $filters = []): array
             'category_slug' => $row['category_slug'],
             'price' => (float) $row['price'],
             'condition' => $row['condition_label'],
+            'usage_count' => $row['usage_count'] !== null ? (int) $row['usage_count'] : null,
             'description' => $row['description'],
             'icon' => $row['icon'] ?? '📦',
             'stock_quantity' => (int) $row['stock_quantity'],
@@ -117,7 +231,7 @@ function get_active_products(array $filters = []): array
 
 function get_product_by_slug(string $slug, bool $activeOnly = true): ?array
 {
-    $sql = 'SELECT p.id, p.slug, p.seller_id, p.name, p.condition_label, p.price, p.description, p.icon,
+    $sql = 'SELECT p.id, p.slug, p.seller_id, p.name, p.condition_label, p.usage_count, p.price, p.description, p.icon,
                    p.stock_quantity, p.status, p.is_legacy_catalog_item,
                    c.slug AS category_slug, c.name AS category_name,
                    sp.shop_name
@@ -165,6 +279,7 @@ function get_product_by_slug(string $slug, bool $activeOnly = true): ?array
         'category_slug' => $row['category_slug'],
         'price' => (float) $row['price'],
         'condition' => $row['condition_label'],
+        'usage_count' => $row['usage_count'] !== null ? (int) $row['usage_count'] : null,
         'description' => $row['description'],
         'icon' => $row['icon'] ?? '📦',
         'stock_quantity' => (int) $row['stock_quantity'],
@@ -177,7 +292,7 @@ function get_product_by_slug(string $slug, bool $activeOnly = true): ?array
 
 function get_seller_products(int $sellerId, ?string $statusFilter = null): array
 {
-    $sql = 'SELECT p.id, p.slug, p.seller_id, p.name, p.condition_label, p.price, p.description, p.icon,
+    $sql = 'SELECT p.id, p.slug, p.seller_id, p.name, p.condition_label, p.usage_count, p.price, p.description, p.icon,
                    p.stock_quantity, p.status, p.is_legacy_catalog_item, p.created_at,
                    c.slug AS category_slug, c.name AS category_name
             FROM products p
@@ -222,6 +337,7 @@ function get_seller_products(int $sellerId, ?string $statusFilter = null): array
             'category_slug' => $row['category_slug'],
             'price' => (float) $row['price'],
             'condition' => $row['condition_label'],
+            'usage_count' => $row['usage_count'] !== null ? (int) $row['usage_count'] : null,
             'description' => $row['description'],
             'icon' => $row['icon'] ?? '📦',
             'stock_quantity' => (int) $row['stock_quantity'],
@@ -267,6 +383,15 @@ function save_seller_product(int $sellerId, ?string $editSlug, array $input): ar
     $categoryName = trim((string) ($input['category'] ?? ''));
     $price = filter_var($input['price'] ?? null, FILTER_VALIDATE_FLOAT);
     $condition = trim((string) ($input['condition'] ?? ''));
+    $usageCountRaw = isset($input['usage_count']) ? trim((string) $input['usage_count']) : '';
+    $usageCount = null;
+    if ($usageCountRaw !== '') {
+        $parsedUsage = filter_var($usageCountRaw, FILTER_VALIDATE_INT);
+        if ($parsedUsage === false || $parsedUsage < 0) {
+            return ['ok' => false, 'error' => 'Enter a valid non-negative usage count or leave it blank.', 'slug' => $editSlug];
+        }
+        $usageCount = (int) $parsedUsage;
+    }
     $description = trim((string) ($input['description'] ?? ''));
     $specs = is_array($input['specifications'] ?? null) ? $input['specifications'] : [];
 
@@ -306,13 +431,14 @@ function save_seller_product(int $sellerId, ?string $editSlug, array $input): ar
             $upd = $pdo->prepare(
                 "UPDATE products
                  SET category_id = :category_id, name = :name, condition_label = :condition_label,
-                     price = :price, description = :description, status = 'pending'
+                     usage_count = :usage_count, price = :price, description = :description, status = 'pending'
                  WHERE id = :id AND seller_id = :seller_id"
             );
             $upd->execute([
                 ':category_id' => (int) $categoryId,
                 ':name' => $name,
                 ':condition_label' => $condition,
+                ':usage_count' => $usageCount,
                 ':price' => number_format((float) $price, 2, '.', ''),
                 ':description' => $description,
                 ':id' => $productId,
@@ -322,9 +448,9 @@ function save_seller_product(int $sellerId, ?string $editSlug, array $input): ar
             $slug = generate_unique_product_slug($name);
             $ins = $pdo->prepare(
                 "INSERT INTO products
-                 (slug, seller_id, category_id, name, condition_label, price, description, icon, stock_quantity, status, is_legacy_catalog_item)
+                 (slug, seller_id, category_id, name, condition_label, usage_count, price, description, icon, stock_quantity, status, is_legacy_catalog_item)
                  VALUES
-                 (:slug, :seller_id, :category_id, :name, :condition_label, :price, :description, '📦', 1, 'pending', 0)"
+                 (:slug, :seller_id, :category_id, :name, :condition_label, :usage_count, :price, :description, '📦', 1, 'pending', 0)"
             );
             $ins->execute([
                 ':slug' => $slug,
@@ -332,6 +458,7 @@ function save_seller_product(int $sellerId, ?string $editSlug, array $input): ar
                 ':category_id' => (int) $categoryId,
                 ':name' => $name,
                 ':condition_label' => $condition,
+                ':usage_count' => $usageCount,
                 ':price' => number_format((float) $price, 2, '.', ''),
                 ':description' => $description,
             ]);

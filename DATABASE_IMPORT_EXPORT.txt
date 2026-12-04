@@ -1,0 +1,3 @@
+IMPORT: Open phpMyAdmin, create or select the `techhub` database, click Import, choose the provided `.sql` file, and click Go.
+
+EXPORT: Select the `techhub` database in phpMyAdmin, click Export, choose Quick and SQL format, then click Export to download the database backup.

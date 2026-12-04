@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/services/product-service.php';
-require_once __DIR__ . '/../includes/marketplace-data.php';
 
 $requestedId = isset($_GET['id']) && is_string($_GET['id']) ? trim($_GET['id']) : '';
 $product = $requestedId !== '' ? get_product_by_slug($requestedId) : null;
@@ -16,10 +15,29 @@ $id = $product ? (string) $product['slug'] : $requestedId;
 if (!$product && $requestedId !== '') {
   http_response_code(404);
 }
-$hasActiveBid = $product && in_array($id, array_column($availableBids, 'id'), true);
-$hasTradeListing = $product && in_array($id, array_column($availableTrades, 'id'), true);
-$bidDestination = 'buyer/place-bid.php?id=' . $id;
-$tradeDestination = 'buyer/make-trade-offer.php?id=' . $id;
+
+$activeAuctionId = null;
+$openTradeId = null;
+if ($product) {
+  $aucStmt = db()->prepare("SELECT id FROM auctions WHERE product_id = :pid AND status = 'active' AND ends_at > NOW() ORDER BY id DESC LIMIT 1");
+  $aucStmt->execute([':pid' => (int) $product['id']]);
+  $aucRow = $aucStmt->fetchColumn();
+  if ($aucRow !== false) {
+    $activeAuctionId = (int) $aucRow;
+  }
+
+  $tradeStmt = db()->prepare("SELECT id FROM trade_listings WHERE product_id = :pid AND status = 'open' ORDER BY id DESC LIMIT 1");
+  $tradeStmt->execute([':pid' => (int) $product['id']]);
+  $tradeRow = $tradeStmt->fetchColumn();
+  if ($tradeRow !== false) {
+    $openTradeId = (int) $tradeRow;
+  }
+}
+
+$hasActiveBid = $activeAuctionId !== null;
+$hasTradeListing = $openTradeId !== null;
+$bidDestination = $hasActiveBid ? ('buyer/place-bid.php?id=' . $activeAuctionId) : 'buyer/bidding.php';
+$tradeDestination = $hasTradeListing ? ('buyer/make-trade-offer.php?id=' . $openTradeId) : 'buyer/trading.php';
 
 $related = $product ? get_active_products(['category' => $product['category']]) : [];
 if ($product) {
@@ -99,7 +117,7 @@ $shopDisplayName = $product && !empty($product['shop_name']) ? (string) $product
 <body>
   <div class="header">
     <div class="logo">TECH<span class="light">HUB</span></div>
-    <div class="header-center"><div class="search-bar"><span>🔍</span><input type="text" placeholder="Search products, categories or shops"></div></div>
+    <div class="header-center"><div class="search-bar"><span><?php echo ui_icon('search', 16); ?></span><input type="text" placeholder="Search products, categories or shops"></div></div>
     <a href="<?php echo url('index.php'); ?>" class="btn-signin">Sign in / Register</a>
   </div>
 
@@ -109,7 +127,7 @@ $shopDisplayName = $product && !empty($product['shop_name']) ? (string) $product
     <a href="<?php echo url('public/categories.php'); ?>">Categories</a>
     <a href="<?php echo url('public/manage-bidding.php'); ?>">Manage Bidding</a>
     <a href="<?php echo url('public/manage-trading.php'); ?>">Manage Trading</a>
-    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right">Cart 🛒</a>
+    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right"><?php echo ui_icon('cart', 15); ?> Cart</a>
   </div>
 
   <div class="wrapper">
@@ -165,11 +183,12 @@ $shopDisplayName = $product && !empty($product['shop_name']) ? (string) $product
           <div class="spec-row"><span><?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8'); ?></span><span><?php echo htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); ?></span></div>
         <?php endforeach; ?>
         <div class="spec-row"><span>Condition</span><span><?php echo htmlspecialchars($product['condition'], ENT_QUOTES, 'UTF-8'); ?></span></div>
+        <div class="spec-row"><span>Usage Count</span><span><?php echo $product['usage_count'] !== null ? ((int) $product['usage_count'] . ((int) $product['usage_count'] === 1 ? ' use' : ' uses')) : 'Not provided'; ?></span></div>
       </div>
       <div class="info-card">
         <h3>Seller Info</h3>
         <p class="seller-name"><?php echo htmlspecialchars($shopDisplayName, ENT_QUOTES, 'UTF-8'); ?></p>
-        <p class="seller-verified">✅ Verified TechHub seller</p>
+        <p class="seller-verified"><?php echo ui_icon('check', 14); ?> Verified TechHub seller</p>
         <p class="seller-desc">Top-rated used electronics seller. Fast shipping and reliable customer support. All items are tested before listing.</p>
         <a href="<?php echo url('public/shops.php'); ?>" class="btn-shop">More items by Shop</a>
       </div>

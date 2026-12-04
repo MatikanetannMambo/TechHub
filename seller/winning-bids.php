@@ -81,7 +81,7 @@ $winningAuctions = array_values(array_filter($sellerAuctions, function ($auction
                   <td><?php echo htmlspecialchars($auction['product_name'], ENT_QUOTES, 'UTF-8'); ?></td>
                   <td>₱<?php echo number_format((float) $auction['starting_bid']); ?></td>
                   <td class="winner">₱<?php echo number_format((float) $auction['winning_bid_amount']); ?></td>
-                  <td><?php echo $auction['winner_name'] ? htmlspecialchars($auction['winner_name'], ENT_QUOTES, 'UTF-8') : '—'; ?></td>
+                  <td><?php echo $auction['winner_name'] ? htmlspecialchars($auction['winner_name'], ENT_QUOTES, 'UTF-8') : 'None'; ?></td>
                   <td>Won</td>
                   <td><a class="link" href="<?php echo url('seller/manage-bids.php?id=' . (int) $auction['id']); ?>">View auction →</a></td>
                 </tr>

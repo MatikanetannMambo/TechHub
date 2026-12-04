@@ -41,7 +41,7 @@ if ($u && $u['role'] === 'buyer') {
 <body>
   <header class="header">
     <div class="logo">TECH<span>HUB</span></div>
-    <div class="header-center"><div class="search-bar"><span>🔍</span><input type="text" placeholder="Search products, categories or shops" aria-label="Search products, categories or shops"></div></div>
+    <div class="header-center"><div class="search-bar"><span><?php echo ui_icon('search', 16); ?></span><input type="text" placeholder="Search products, categories or shops" aria-label="Search products, categories or shops"></div></div>
     <a href="<?php echo url('index.php'); ?>" class="btn-signin">Sign in / Register</a>
   </header>
   <nav class="nav" aria-label="Public navigation">
@@ -50,7 +50,7 @@ if ($u && $u['role'] === 'buyer') {
     <a href="<?php echo url('public/categories.php'); ?>">Categories</a>
     <a href="<?php echo url('public/manage-bidding.php'); ?>">Manage Bidding</a>
     <a href="<?php echo url('public/manage-trading.php'); ?>">Manage Trading</a>
-    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right">Cart 🛒</a>
+    <a href="<?php echo url('index.php?next=buyer/cart.php'); ?>" class="nav-right"><?php echo ui_icon('cart', 15); ?> Cart</a>
   </nav>
   <main class="review-page">
     <p class="breadcrumb">Home / Reviews / Submit a Review</p>

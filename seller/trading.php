@@ -2,22 +2,48 @@
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/guards.php';
 require_once __DIR__ . '/../includes/services/trade-service.php';
+require_once __DIR__ . '/../includes/services/product-service.php';
 $currentUser = require_role('seller');
 $sellerId = (int) $currentUser['id'];
 $sellerTradeOffers = get_seller_trade_offers($sellerId);
+$sellerTradeListings = get_seller_trade_listings($sellerId);
+$sellerActiveProducts = get_seller_products($sellerId, 'active');
 
 $view = $_GET['view'] ?? 'offers';
-if (!in_array($view, ['offers', 'status'], true)) {
+if (!in_array($view, ['offers', 'status', 'listings'], true)) {
   $view = 'offers';
 }
 $selectedId = (int) (is_post() ? ($_POST['id'] ?? 0) : ($_GET['id'] ?? ($sellerTradeOffers[0]['id'] ?? 0)));
 $selectedOffer = null;
 $notice = get_flash('seller_trade_notice') ?? '';
 $error = '';
+$formProductSlug = '';
+$formLookingFor = '';
+$formDescription = '';
 if (is_post()) {
   $action = (string) ($_POST['action'] ?? '');
   if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
     $error = 'Your session expired. Please refresh and try again.';
+  } elseif ($action === 'create_listing') {
+    $view = 'listings';
+    $formProductSlug = trim((string) ($_POST['product_slug'] ?? ''));
+    $formLookingFor = trim((string) ($_POST['looking_for'] ?? ''));
+    $formDescription = trim((string) ($_POST['description'] ?? ''));
+    $res = create_trade_listing($sellerId, $formProductSlug, $formLookingFor, $formDescription);
+    if ($res['ok']) {
+      set_flash('seller_trade_notice', 'Trade listing published.');
+      redirect('seller/trading.php?view=listings');
+    }
+    $error = $res['error'];
+  } elseif ($action === 'close_listing') {
+    $view = 'listings';
+    $listingId = (int) ($_POST['listing_id'] ?? 0);
+    $res = close_seller_trade_listing($sellerId, $listingId);
+    if ($res['ok']) {
+      set_flash('seller_trade_notice', 'Trade listing closed.');
+      redirect('seller/trading.php?view=listings');
+    }
+    $error = $res['error'];
   } else {
     $res = respond_to_trade_offer($sellerId, $selectedId, $action);
     if ($res['ok']) {
@@ -115,9 +141,69 @@ $badgeFor = function ($status) {
       <div class="tabs">
         <a href="<?php echo url('seller/trading.php?view=offers'); ?>" class="tab <?php echo $view === 'offers' ? 'active' : ''; ?>">View trade offers</a>
         <a href="<?php echo url('seller/trading.php?view=status'); ?>" class="tab <?php echo $view === 'status' ? 'active' : ''; ?>">Trade status</a>
+        <a href="<?php echo url('seller/trading.php?view=listings'); ?>" class="tab <?php echo $view === 'listings' ? 'active' : ''; ?>">My trade listings</a>
       </div>
       <?php if ($notice): ?><div class="notice notice-info"><?php echo htmlspecialchars($notice, ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
       <?php if ($error): ?><div class="notice notice-error"><?php echo htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?></div><?php endif; ?>
+
+      <?php if ($view === 'listings'): ?>
+        <div class="detail-card" style="margin-bottom:24px;">
+          <h3 style="font-size:16px; margin-bottom:14px;">Create Trade Listing</h3>
+          <form method="post" action="<?php echo htmlspecialchars(url('seller/trading.php?view=listings'), ENT_QUOTES, 'UTF-8'); ?>">
+            <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
+            <input type="hidden" name="action" value="create_listing">
+            <div style="margin-bottom:14px;">
+              <label for="product_slug" style="display:block;font-size:12px;font-weight:bold;margin-bottom:6px;">Active product</label>
+              <select id="product_slug" name="product_slug" required style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:4px;background:#f7f7f7;font-size:13px;">
+                <option value="">Select an active product</option>
+                <?php foreach ($sellerActiveProducts as $slug => $p): ?>
+                  <option value="<?php echo htmlspecialchars($slug, ENT_QUOTES, 'UTF-8'); ?>"<?php echo $formProductSlug === $slug ? ' selected' : ''; ?>><?php echo htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8'); ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div style="margin-bottom:14px;">
+              <label for="looking_for" style="display:block;font-size:12px;font-weight:bold;margin-bottom:6px;">Looking for</label>
+              <input id="looking_for" name="looking_for" type="text" maxlength="255" value="<?php echo htmlspecialchars($formLookingFor, ENT_QUOTES, 'UTF-8'); ?>" placeholder="e.g. iPad Air M2 or equivalent tablet" required style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:4px;background:#f7f7f7;font-size:13px;">
+            </div>
+            <div style="margin-bottom:16px;">
+              <label for="trade_description" style="display:block;font-size:12px;font-weight:bold;margin-bottom:6px;">Notes (optional)</label>
+              <textarea id="trade_description" name="description" rows="3" maxlength="1000" placeholder="Add preferred condition or meetup details." style="width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:4px;background:#f7f7f7;font-size:13px;"><?php echo htmlspecialchars($formDescription, ENT_QUOTES, 'UTF-8'); ?></textarea>
+            </div>
+            <button class="btn-accept" type="submit">Publish trade listing</button>
+          </form>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead><tr><th>Listing</th><th>Product</th><th>Looking for</th><th>Pending offers</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              <?php if (!$sellerTradeListings): ?><tr><td colspan="6">You have not created any trade listings yet.</td></tr><?php endif; ?>
+              <?php foreach ($sellerTradeListings as $tl): ?>
+                <?php $tlStatus = ucfirst((string) $tl['status']); ?>
+                <tr>
+                  <td>#<?php echo (int) $tl['id']; ?></td>
+                  <td><?php echo htmlspecialchars($tl['product_name'], ENT_QUOTES, 'UTF-8'); ?></td>
+                  <td><?php echo htmlspecialchars($tl['looking_for'], ENT_QUOTES, 'UTF-8'); ?></td>
+                  <td><?php echo (int) $tl['pending_offers_count']; ?></td>
+                  <td><span class="badge-<?php echo $tl['status'] === 'open' ? 'accepted' : 'pending'; ?>"><?php echo htmlspecialchars($tlStatus, ENT_QUOTES, 'UTF-8'); ?></span></td>
+                  <td>
+                    <?php if (in_array($tl['status'], ['open', 'paused'], true)): ?>
+                      <form method="post" action="<?php echo htmlspecialchars(url('seller/trading.php?view=listings'), ENT_QUOTES, 'UTF-8'); ?>" style="display:inline;">
+                        <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
+                        <input type="hidden" name="action" value="close_listing">
+                        <input type="hidden" name="listing_id" value="<?php echo (int) $tl['id']; ?>">
+                        <button class="btn-reject" type="submit" style="padding:6px 12px;font-size:11px;">Close listing</button>
+                      </form>
+                    <?php else: ?>
+                      <span style="color:#888;font-size:12px;">Closed</span>
+                    <?php endif; ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      <?php else: ?>
 
       <div class="table-card">
         <table>
@@ -142,13 +228,13 @@ $badgeFor = function ($status) {
       <div class="detail-card">
         <?php if ($selectedOffer): ?>
           <?php $selSt = ucfirst((string) $selectedOffer['status']); ?>
-          <h3 style="font-size:16px; margin-bottom:16px;">Trade offer — #<?php echo (int) $selectedOffer['id']; ?></h3>
+          <h3 style="font-size:16px; margin-bottom:16px;">Trade offer #<?php echo (int) $selectedOffer['id']; ?></h3>
           <div class="detail-grid">
             <div class="detail-box"><h4>Your product</h4><p class="value"><?php echo htmlspecialchars($selectedOffer['product_name'], ENT_QUOTES, 'UTF-8'); ?></p><p class="description">Looking for: <?php echo htmlspecialchars($selectedOffer['looking_for'], ENT_QUOTES, 'UTF-8'); ?></p></div>
             <div class="detail-box"><h4>Offered item</h4><p class="value"><?php echo htmlspecialchars($selectedOffer['offered_item_text'], ENT_QUOTES, 'UTF-8'); ?></p><p class="description">Item-for-item trade proposal</p></div>
           </div>
           <p style="font-size:12px; margin-bottom:8px;">Buyer: <strong><?php echo htmlspecialchars($selectedOffer['buyer_name'], ENT_QUOTES, 'UTF-8'); ?></strong></p>
-          <p style="font-size:12px; color:#666; margin-bottom:12px;">Message: <?php echo htmlspecialchars($selectedOffer['message'] ?? '—', ENT_QUOTES, 'UTF-8'); ?></p>
+          <p style="font-size:12px; color:#666; margin-bottom:12px;">Message: <?php echo htmlspecialchars($selectedOffer['message'] ?? 'No message', ENT_QUOTES, 'UTF-8'); ?></p>
           <p style="font-size:12px; margin-bottom:12px;">Trade status: <span class="<?php echo $badgeFor($selSt); ?>"><?php echo htmlspecialchars($selSt, ENT_QUOTES, 'UTF-8'); ?></span></p>
           <?php if ($selSt === 'Pending'): ?>
             <form method="post" action="<?php echo htmlspecialchars(url('seller/trading.php?view=' . urlencode($view) . '&id=' . (int) $selectedOffer['id']), ENT_QUOTES, 'UTF-8'); ?>" style="display:inline;">
@@ -169,6 +255,7 @@ $badgeFor = function ($status) {
           <p style="font-size:12px; color:#666;">Select an offer above to review both products and the buyer's message.</p>
         <?php endif; ?>
       </div>
+      <?php endif; ?>
     </div>
     <?php include '../includes/seller-footer.php'; ?>
   </div>

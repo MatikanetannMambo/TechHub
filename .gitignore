@@ -3,6 +3,7 @@
 .env.local
 config/database.local.php
 *CREDENTIALS*.txt
+/private/
 *.sql
 !database/schema.sql
 !database/migrations/*.sql

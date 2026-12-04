@@ -3,56 +3,36 @@ require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/guards.php';
 require_once __DIR__ . '/../includes/services/product-service.php';
 $currentUser = require_role('buyer');
-$sortOrder = isset($_GET['sort']) && is_string($_GET['sort']) && in_array($_GET['sort'], ['newest', 'price-low', 'price-high'], true) ? $_GET['sort'] : 'newest';
-$products = get_active_products(['sort' => $sortOrder === 'newest' ? 'newest' : 'default']);
-
 $categories = array_column(get_active_categories(), 'name');
-$conditionOptions = array_values(array_unique(array_column($products, 'condition')));
-$activeCategory = isset($_GET['category']) && is_string($_GET['category']) && in_array($_GET['category'], $categories, true) ? $_GET['category'] : '';
-$searchTerm = isset($_GET['q']) && is_string($_GET['q']) ? substr(trim($_GET['q']), 0, 100) : '';
-$minPriceInput = $_GET['min_price'] ?? null;
-$maxPriceInput = $_GET['max_price'] ?? null;
-$minPrice = is_string($minPriceInput) ? filter_var($minPriceInput, FILTER_VALIDATE_INT) : false;
-$maxPrice = is_string($maxPriceInput) ? filter_var($maxPriceInput, FILTER_VALIDATE_INT) : false;
-$minPrice = is_int($minPrice) && $minPrice >= 0 ? $minPrice : null;
-$maxPrice = is_int($maxPrice) && $maxPrice >= 0 ? $maxPrice : null;
-$usageRange = isset($_GET['usage']) && is_string($_GET['usage']) && in_array($_GET['usage'], ['0-10', '11-50', '51+'], true) ? $_GET['usage'] : '';
-$requestedConditions = $_GET['condition'] ?? [];
-$selectedConditions = [];
-if (is_array($requestedConditions)) {
-  foreach ($requestedConditions as $condition) {
-    if (is_string($condition) && in_array($condition, $conditionOptions, true)) {
-      $selectedConditions[] = $condition;
-    }
-  }
-}
-$selectedConditions = array_values(array_unique($selectedConditions));
+$conditionOptions = get_active_product_conditions();
+$parsed = parse_shop_filters($_GET, $categories, $conditionOptions);
+$activeCategory = $parsed['category'];
+$searchTerm = $parsed['q'];
+$minPrice = $parsed['min_price'];
+$maxPrice = $parsed['max_price'];
+$usageRange = $parsed['usage'];
+$selectedConditions = $parsed['conditions'];
+$sortOrder = $parsed['sort'];
+$filterError = $parsed['filter_error'];
 $listing = isset($_GET['listing']) && is_string($_GET['listing']) && in_array($_GET['listing'], ['new-arrivals', 'used', 'featured'], true) ? $_GET['listing'] : 'used';
-$sortOrder = isset($_GET['sort']) && is_string($_GET['sort']) && in_array($_GET['sort'], ['newest', 'price-low', 'price-high'], true) ? $_GET['sort'] : 'newest';
+
+$products = $filterError !== '' ? [] : get_active_products([
+  'category' => $activeCategory,
+  'q' => $searchTerm,
+  'min_price' => $minPrice,
+  'max_price' => $maxPrice,
+  'usage' => $usageRange,
+  'conditions' => $selectedConditions,
+  'sort' => $sortOrder,
+]);
+
 $featuredIds = ['a', 'laptop-a', 'tablet-a', 'camera-a'];
 $newArrivalIds = ['f', 'laptop-c', 'tablet-c', 'camera-c'];
 $filtered = [];
 foreach ($products as $pid => $product) {
-  if ($activeCategory !== '' && $product['category'] !== $activeCategory) { continue; }
-  if ($searchTerm !== '' && stripos($product['name'] . ' ' . $product['category'], $searchTerm) === false) { continue; }
-  if ($minPrice !== null && $product['price'] < $minPrice) { continue; }
-  if ($maxPrice !== null && $product['price'] > $maxPrice) { continue; }
-  if ($selectedConditions && !in_array($product['condition'], $selectedConditions, true)) { continue; }
   if ($listing === 'featured' && !in_array($pid, $featuredIds, true) && !empty($product['is_legacy_catalog_item'])) { continue; }
   if ($listing === 'new-arrivals' && !in_array($pid, $newArrivalIds, true) && !empty($product['is_legacy_catalog_item'])) { continue; }
-  $usageCount = null;
-  if (!empty($product['usage']) && preg_match('/^\d+/', $product['usage'], $usageMatch)) {
-    $usageCount = (int)$usageMatch[0];
-  }
-  if ($usageCount !== null && $usageRange === '0-10' && $usageCount > 10) { continue; }
-  if ($usageCount !== null && $usageRange === '11-50' && ($usageCount < 11 || $usageCount > 50)) { continue; }
-  if ($usageCount !== null && $usageRange === '51+' && $usageCount < 51) { continue; }
   $filtered[$pid] = $product;
-}
-if ($sortOrder === 'price-low') {
-  uasort($filtered, static function ($left, $right) { return $left['price'] <=> $right['price']; });
-} elseif ($sortOrder === 'price-high') {
-  uasort($filtered, static function ($left, $right) { return $right['price'] <=> $left['price']; });
 }
 $resultCount = count($filtered);
 $heading = $searchTerm !== '' ? $searchTerm : ($activeCategory !== '' ? $activeCategory : 'All products');
@@ -150,8 +130,8 @@ $heading = $searchTerm !== '' ? $searchTerm : ($activeCategory !== '' ? $activeC
     <h1>Browse &amp; Shops</h1>
     <p class="subtext">Discover tech gear, accessories, and collectibles from verified sellers.</p>
     <nav class="category-pills" aria-label="Browse product categories">
-      <?php $categoryQuery = $_GET; unset($categoryQuery['category'], $categoryQuery['min_price'], $categoryQuery['max_price'], $categoryQuery['usage'], $categoryQuery['condition'], $categoryQuery['sort']); $categoryQuery['listing'] = $listing; ?>
-      <a href="<?php echo htmlspecialchars(url('buyer/shops.php') . '?' . http_build_query($categoryQuery), ENT_QUOTES, 'UTF-8'); ?>" class="<?php echo $activeCategory === '' ? 'active' : ''; ?>"<?php echo $activeCategory === '' ? ' aria-current="page"' : ''; ?>>All categories</a>
+      <?php $categoryQuery = $_GET; unset($categoryQuery['category']); $categoryQuery['listing'] = $listing; ?>
+      <a href="<?php echo htmlspecialchars(url('buyer/shops.php') . '?' . http_build_query($categoryQuery), ENT_QUOTES, 'UTF-8'); ?>" class="<?php echo $activeCategory === '' ? 'active' : ''; ?>"<?php echo $activeCategory === '' ? ' aria-current="page"' : ''; ?>>All products</a>
       <?php foreach ($categories as $category): ?>
         <?php $categoryQuery['category'] = $category; ?>
         <a href="<?php echo htmlspecialchars(url('buyer/shops.php') . '?' . http_build_query($categoryQuery), ENT_QUOTES, 'UTF-8'); ?>" class="<?php echo $activeCategory === $category ? 'active' : ''; ?>"<?php echo $activeCategory === $category ? ' aria-current="page"' : ''; ?>><?php echo htmlspecialchars($category, ENT_QUOTES, 'UTF-8'); ?></a>
@@ -169,9 +149,19 @@ $heading = $searchTerm !== '' ? $searchTerm : ($activeCategory !== '' ? $activeC
     <form class="sidebar" method="get" action="<?php echo htmlspecialchars(url('buyer/shops.php'), ENT_QUOTES, 'UTF-8'); ?>">
       <input type="hidden" name="listing" value="<?php echo htmlspecialchars($listing, ENT_QUOTES, 'UTF-8'); ?>">
       <?php if ($activeCategory !== ''): ?><input type="hidden" name="category" value="<?php echo htmlspecialchars($activeCategory, ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
+      <?php if ($sortOrder !== 'newest'): ?><input type="hidden" name="sort" value="<?php echo htmlspecialchars($sortOrder, ENT_QUOTES, 'UTF-8'); ?>"><?php endif; ?>
       <div class="filter-block"><h4>Search</h4><input type="text" name="q" value="<?php echo htmlspecialchars($searchTerm, ENT_QUOTES, 'UTF-8'); ?>" placeholder="Search products" aria-label="Search products"></div>
-      <div class="filter-block"><h4>Price</h4><div class="price-row"><input type="number" name="min_price" min="0" value="<?php echo $minPrice !== null ? $minPrice : ''; ?>" placeholder="₱0" aria-label="Minimum price"><span>–</span><input type="number" name="max_price" min="0" value="<?php echo $maxPrice !== null ? $maxPrice : ''; ?>" placeholder="₱100,000" aria-label="Maximum price"></div></div>
-      <div class="filter-block"><h4>Usage Count</h4><select name="usage" disabled aria-describedby="usage-count-note"><option>Not provided</option></select><small id="usage-count-note">Usage counts were not included in the product details.</small></div>
+      <div class="filter-block"><h4>Price</h4><div class="price-row"><input type="number" name="min_price" min="0" step="1" value="<?php echo $minPrice !== null ? htmlspecialchars((string) $minPrice, ENT_QUOTES, 'UTF-8') : ''; ?>" placeholder="₱0" aria-label="Minimum price"><span>-</span><input type="number" name="max_price" min="0" step="1" value="<?php echo $maxPrice !== null ? htmlspecialchars((string) $maxPrice, ENT_QUOTES, 'UTF-8') : ''; ?>" placeholder="₱100,000" aria-label="Maximum price"></div></div>
+      <div class="filter-block">
+        <h4>Usage Count</h4>
+        <select name="usage" aria-label="Usage count">
+          <option value=""<?php echo $usageRange === '' ? ' selected' : ''; ?>>All usage counts</option>
+          <option value="0-10"<?php echo $usageRange === '0-10' ? ' selected' : ''; ?>>0 - 10 uses</option>
+          <option value="11-50"<?php echo $usageRange === '11-50' ? ' selected' : ''; ?>>11 - 50 uses</option>
+          <option value="51+"<?php echo $usageRange === '51+' ? ' selected' : ''; ?>>51+ uses</option>
+          <option value="not-provided"<?php echo $usageRange === 'not-provided' ? ' selected' : ''; ?>>Not provided</option>
+        </select>
+      </div>
       <div class="filter-block">
         <h4>Condition</h4>
         <?php foreach ($conditionOptions as $condition): ?>
@@ -179,10 +169,13 @@ $heading = $searchTerm !== '' ? $searchTerm : ($activeCategory !== '' ? $activeC
         <?php endforeach; ?>
       </div>
       <button class="btn-apply" type="submit">Apply filters</button>
-      <a href="<?php echo htmlspecialchars(url('buyer/shops.php') . '?' . http_build_query(['listing' => $listing]), ENT_QUOTES, 'UTF-8'); ?>" class="clear-link">Clear all filters</a>
+      <a href="<?php echo htmlspecialchars(url('buyer/shops.php'), ENT_QUOTES, 'UTF-8'); ?>" class="clear-link">Clear all filters</a>
     </form>
 
     <div class="results" id="shop-listings">
+      <?php if ($filterError !== ''): ?>
+        <div class="no-results" role="alert" style="margin-bottom:16px;padding:16px;color:#c9302c;border-color:#f5c6cb;background:#fbeaea;"><?php echo htmlspecialchars($filterError, ENT_QUOTES, 'UTF-8'); ?></div>
+      <?php endif; ?>
       <p class="cart-action-status" id="cart-action-status" role="status" aria-live="polite"></p>
       <div class="results-top">
         <div>
