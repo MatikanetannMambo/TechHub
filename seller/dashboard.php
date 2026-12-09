@@ -1,7 +1,11 @@
 <?php
 require_once __DIR__ . '/../includes/bootstrap.php';
 require_once __DIR__ . '/../includes/guards.php';
+require_once __DIR__ . '/../includes/services/order-service.php';
 $currentUser = require_role('seller');
+$sellerProfile = get_seller_profile((int) $currentUser['id']);
+$shopName = $sellerProfile['shop_name'] ?? $currentUser['full_name'];
+$sellerOrders = array_slice(get_seller_orders((int) $currentUser['id']), 0, 5);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -62,11 +66,14 @@ $currentUser = require_role('seller');
   <div class="main-content">
     <div class="topbar">
       <a href="<?php echo url('seller/dashboard.php'); ?>" class="home-link">Dashboard</a>
-      <form method="post" action="<?php echo htmlspecialchars(url('auth/logout.php'), ENT_QUOTES, 'UTF-8'); ?>" style="display:inline;margin:0;"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8'); ?>"><button type="submit" class="logout" style="background:transparent;border:0;padding:0;cursor:pointer;font-family:inherit;">Log out</button></form>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <a href="<?php echo url('index.php?switch=1'); ?>" class="home-link" style="font-size:13px;">Switch account</a>
+        <form method="post" action="<?php echo htmlspecialchars(url('auth/logout.php'), ENT_QUOTES, 'UTF-8'); ?>" style="display:inline;margin:0;"><input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8'); ?>"><button type="submit" class="logout" style="background:transparent;border:0;padding:0;cursor:pointer;font-family:inherit;">Log out</button></form>
+      </div>
     </div>
     <div class="content-area">
       <h1 class="page-title">Seller dashboard</h1>
-      <p class="page-sub">Seller navigation</p>
+      <p class="page-sub">Signed in as <strong><?php echo e($shopName); ?></strong> (<?php echo e($currentUser['email']); ?>)</p>
 
       <div class="dash-grid">
         <a href="<?php echo url('seller/products.php'); ?>" class="dash-card"><strong>Product listing</strong><span class="arrow">→</span></a>
@@ -83,8 +90,24 @@ $currentUser = require_role('seller');
         <table>
           <thead><tr><th>Order</th><th>Product</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>
-            <tr><td>Order 001</td><td>Product A</td><td><span class="badge-pending">Pending</span></td><td><a href="<?php echo url('seller/orders.php'); ?>" class="table-link">View orders →</a></td></tr>
-            <tr><td>Order 002</td><td>Product B</td><td><span class="badge-completed">Completed</span></td><td><a href="<?php echo url('seller/orders.php'); ?>" class="table-link">View orders →</a></td></tr>
+            <?php if (!$sellerOrders): ?>
+              <tr><td colspan="4">No orders for this shop yet.</td></tr>
+            <?php else: ?>
+              <?php foreach ($sellerOrders as $ord): ?>
+                <?php
+                  $firstItem = $ord['items'][0]['product_name_snapshot'] ?? 'Order items';
+                  $itemCount = count($ord['items'] ?? []);
+                  $productLabel = $itemCount > 1 ? $firstItem . ' (+' . ($itemCount - 1) . ' more)' : $firstItem;
+                  $isDone = in_array($ord['status'], ['delivered'], true);
+                ?>
+                <tr>
+                  <td><?php echo e($ord['order_number']); ?></td>
+                  <td><?php echo e($productLabel); ?></td>
+                  <td><span class="<?php echo $isDone ? 'badge-completed' : 'badge-pending'; ?>"><?php echo e(ucfirst($ord['status'])); ?></span></td>
+                  <td><a href="<?php echo url('seller/orders.php'); ?>" class="table-link">View orders →</a></td>
+                </tr>
+              <?php endforeach; ?>
+            <?php endif; ?>
           </tbody>
         </table>
       </div>

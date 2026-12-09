@@ -1,14 +1,14 @@
-@import url("site-typography.css?v=6");
+@import url("site-typography.css?v=7");
 
 body { min-height: 100vh; background: #f5f3ef; color: #222; }
-.sidebar { width: 220px !important; flex: 0 0 220px; min-height: 100vh; background: #0b4938 !important; border-right: 1px solid #083c2f; }
-.sidebar .logo, .logo { color: #fff !important; border-bottom: 1px solid rgba(255,255,255,.16) !important; }
+.sidebar { width: 220px !important; flex: 0 0 220px; min-height: 100vh; background: #1f3d2b !important; border-right: 1px solid #083c2f; }
+.sidebar .logo, .logo { color: #fff !important; border-bottom: 0 !important; }
 .sidebar-nav { padding: 20px 0; }
 .sidebar-nav a { display: block; padding: 12px 24px; border-left: 3px solid transparent; color: #e2ece6; font-size: 14px; text-decoration: none; }
 .sidebar-nav a:hover { background: rgba(255,255,255,.1); color: #fff; }
 .sidebar-nav a.active { border-left-color: #a8d5b9; background: #17664f; color: #fff; font-weight: bold; }
 .main-content, .main { display: flex; min-width: 0; flex: 1; flex-direction: column; }
-.topbar { min-height: 54px; padding: 16px 40px !important; border-bottom: 0; background: #0b4938; }
+.topbar { min-height: 54px; padding: 16px 40px !important; border-bottom: 0; background: #1f3d2b; }
 .topbar .home-link, .topbar .logout { color: #fff; text-decoration: none; }
 .topbar .logout { color: #f2c766; }
 .content-area, .content { width: 100%; max-width: 1200px; margin: 0 auto; padding: 36px 40px 48px !important; flex: 1; }

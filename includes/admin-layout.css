@@ -1,4 +1,4 @@
-@import url("site-typography.css?v=6");
+@import url("site-typography.css?v=7");
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: #f5f3ef; color: #222; font-family: Arial, Helvetica, sans-serif; }

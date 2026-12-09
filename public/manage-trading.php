@@ -49,6 +49,7 @@ $availableTrades = get_open_trade_listings();
   @media (max-width: 720px) { .header, .nav { padding-left: 18px; padding-right: 18px; } .nav { flex-wrap: wrap; gap: 14px; } .wrapper { padding: 28px 18px; } .trade-grid { grid-template-columns: 1fr; } .footer { flex-wrap: wrap; padding: 28px 18px; } }
 </style>
 <link rel="stylesheet" href="<?php echo htmlspecialchars(url('includes/site-typography.css'), ENT_QUOTES, 'UTF-8'); ?>">
+<script src="<?php echo htmlspecialchars(url('includes/interaction.js'), ENT_QUOTES, 'UTF-8'); ?>" defer></script>
 </head>
 <body>
   <header class="header">

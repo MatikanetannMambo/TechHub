@@ -1,0 +1,332 @@
+:root {
+  --techhub-motion-fast: 160ms;
+  --techhub-motion-base: 220ms;
+  --techhub-motion-enter: 440ms;
+  --techhub-motion-ease: cubic-bezier(.2, .8, .2, 1);
+  --techhub-focus-ring: rgba(240, 165, 0, .55);
+}
+
+@keyframes techhub-toast-in {
+  0% { opacity: 0; transform: translateY(-8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes techhub-badge-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+
+@keyframes techhub-added {
+  0% { transform: scale(1); }
+  45% { transform: scale(.96); }
+  100% { transform: scale(1); }
+}
+
+@keyframes techhub-page-enter {
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes techhub-card-enter {
+  0% { opacity: 0; transform: translateY(12px) scale(.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes techhub-selection-pop {
+  0% { transform: scale(.98); }
+  65% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+
+a[href],
+button,
+input[type="button"],
+input[type="submit"],
+select,
+.admin-stat,
+.admin-dashboard-stat,
+.admin-report-link,
+.browse-tabs a,
+.tabs .tab,
+.tab,
+.card,
+.table-card,
+.order-card,
+.dash-card,
+.form-card,
+.panel,
+.cart-item,
+.admin-detail-panel,
+.admin-bidding-section,
+.admin-bidding-panel {
+  transition:
+    color var(--techhub-motion-fast) ease,
+    background-color var(--techhub-motion-fast) ease,
+    border-color var(--techhub-motion-fast) ease,
+    box-shadow var(--techhub-motion-base) ease,
+    transform var(--techhub-motion-base) var(--techhub-motion-ease),
+    opacity var(--techhub-motion-fast) ease;
+}
+
+input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  transition:
+    border-color var(--techhub-motion-fast) ease,
+    box-shadow var(--techhub-motion-base) ease,
+    background-color var(--techhub-motion-fast) ease;
+}
+
+input:not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  border-color: #2e8b57;
+  box-shadow: 0 0 0 4px rgba(46, 139, 87, .14);
+}
+
+.field > label {
+  transition: color var(--techhub-motion-fast) ease, transform var(--techhub-motion-base) var(--techhub-motion-ease);
+}
+
+.field:focus-within > label {
+  color: #2e8b57;
+  transform: translateX(2px);
+}
+
+a[href]:hover,
+button:not(:disabled):hover,
+input[type="button"]:not(:disabled):hover,
+input[type="submit"]:not(:disabled):hover,
+select:hover,
+.admin-stat:hover,
+.admin-dashboard-stat:hover,
+.admin-report-link:hover,
+.browse-tabs a:hover,
+.tabs .tab:hover,
+.tab:hover,
+.card:hover,
+.table-card:hover,
+.order-card:hover,
+.dash-card:hover,
+.form-card:hover,
+.panel:hover,
+.cart-item:hover,
+.admin-detail-panel:hover,
+.admin-bidding-section:hover,
+.admin-bidding-panel:hover {
+  box-shadow: 0 6px 18px rgba(31, 61, 43, .10);
+  transform: translateY(-2px);
+}
+
+a[href]:hover,
+button:not(:disabled):hover,
+input[type="button"]:not(:disabled):hover,
+input[type="submit"]:not(:disabled):hover {
+  box-shadow: 0 7px 18px rgba(31, 61, 43, .16);
+  transform: translateY(-2px) scale(1.02);
+}
+
+.product-card,
+.feat-card,
+.shop-card,
+.shop-directory-card {
+  border: 1px solid transparent;
+}
+
+.product-card:hover,
+.feat-card:hover,
+.shop-card:hover,
+.shop-directory-card:hover {
+  border-color: #2e8b57;
+  background-color: #fbfdfc;
+  box-shadow: 0 5px 14px rgba(46, 139, 87, .14);
+  transform: translateY(-3px);
+}
+
+.product-card:focus-visible,
+.feat-card:focus-visible,
+.shop-card:focus-visible,
+.shop-directory-card:focus-visible {
+  outline: 3px solid rgba(46, 139, 87, .35);
+  outline-offset: 2px;
+}
+
+.product-card .product-image-link {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.product-card .product-image-link:hover {
+  box-shadow: none;
+  transform: none;
+}
+
+.product-card .product-image-link:focus-visible {
+  outline: 3px solid rgba(46, 139, 87, .45);
+  outline-offset: 2px;
+}
+
+a[href]:active,
+button:not(:disabled):active,
+input[type="button"]:not(:disabled):active,
+input[type="submit"]:not(:disabled):active,
+.admin-stat:active,
+.admin-dashboard-stat:active,
+.admin-report-link:active,
+.browse-tabs a:active,
+.tabs .tab:active,
+.tab:active {
+  transform: translateY(0) scale(.98);
+  box-shadow: 0 2px 7px rgba(31, 61, 43, .12);
+}
+
+button:focus-visible,
+a[href]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--techhub-focus-ring);
+  outline-offset: 3px;
+}
+
+.page-title,
+.page-head,
+.admin-content > h1 {
+  animation: techhub-page-enter var(--techhub-motion-enter) var(--techhub-motion-ease) backwards;
+}
+
+.hero,
+.checkout-card,
+.product-card,
+.feat-card,
+.shop-card,
+.shop-directory-card,
+.admin-stat,
+.admin-dashboard-stat,
+.admin-grid > *,
+.admin-dashboard-grid > * {
+  animation: techhub-card-enter var(--techhub-motion-enter) var(--techhub-motion-ease) backwards;
+}
+
+.product-card:nth-child(2),
+.feat-card:nth-child(2),
+.shop-card:nth-child(2),
+.shop-directory-card:nth-child(2),
+.admin-grid > :nth-child(2),
+.admin-dashboard-grid > :nth-child(2) {
+  animation-delay: 45ms;
+}
+
+.product-card:nth-child(3),
+.feat-card:nth-child(3),
+.shop-card:nth-child(3),
+.shop-directory-card:nth-child(3),
+.admin-grid > :nth-child(3),
+.admin-dashboard-grid > :nth-child(3) {
+  animation-delay: 90ms;
+}
+
+.product-card:nth-child(4),
+.feat-card:nth-child(4),
+.shop-card:nth-child(4),
+.shop-directory-card:nth-child(4),
+.admin-grid > :nth-child(4),
+.admin-dashboard-grid > :nth-child(4) {
+  animation-delay: 135ms;
+}
+
+.payment-option.is-selected {
+  animation: techhub-selection-pop 240ms ease-out;
+}
+
+img {
+  transition:
+    filter var(--techhub-motion-base) ease,
+    opacity var(--techhub-motion-fast) ease,
+    transform var(--techhub-motion-base) var(--techhub-motion-ease);
+}
+
+.product-card:hover img,
+.shop-card:hover img,
+.cart-item:hover img,
+article:hover img {
+  filter: saturate(1.06);
+  transform: scale(1.015);
+}
+
+.product-card:hover .product-image-link img {
+  filter: saturate(1.1);
+  transform: scale(1.035);
+}
+
+.product-card .product-image-link:active img {
+  transform: scale(.98);
+}
+
+.product-action-status.is-visible,
+.cart-action-status.is-visible,
+.checkout-message,
+.admin-notice {
+  animation: techhub-toast-in 220ms ease-out;
+}
+
+[data-cart-count].is-popping,
+.buyer-cart-count.is-popping {
+  animation: techhub-badge-pop 280ms ease-out;
+}
+
+.cart-add-button.is-added,
+button.is-added,
+[data-cart-add].is-added {
+  animation: techhub-added 280ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  a[href]:hover,
+  button:not(:disabled):hover,
+  input[type="button"]:not(:disabled):hover,
+  input[type="submit"]:not(:disabled):hover,
+  select:hover,
+  .product-card:hover,
+  .feat-card:hover,
+  .shop-card:hover,
+  .shop-directory-card:hover,
+  .admin-stat:hover,
+  .admin-dashboard-stat:hover,
+  .admin-report-link:hover,
+  .browse-tabs a:hover,
+  .tabs .tab:hover,
+  .tab:hover,
+  .card:hover,
+  .table-card:hover,
+  .order-card:hover,
+  .dash-card:hover,
+  .form-card:hover,
+  .panel:hover,
+  .cart-item:hover,
+  .admin-detail-panel:hover,
+  .admin-bidding-section:hover,
+  .admin-bidding-panel:hover,
+  .product-card:hover img,
+  .product-card:hover .product-image-link img,
+  .shop-card:hover img,
+  .cart-item:hover img,
+  .product-card .product-image-link:active img,
+  button:not(:disabled):active,
+  a[href]:active,
+  .field:focus-within > label,
+  article:hover img {
+    transform: none;
+  }
+}

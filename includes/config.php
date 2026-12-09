@@ -3,13 +3,62 @@ $scriptDirectory = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/'
 $baseDirectory = preg_replace('~/(public|buyer|seller|admin|auth)$~', '', $scriptDirectory);
 define('BASE_URL', rtrim($baseDirectory, '/') . '/');
 
+function is_valid_tab_id($value): bool
+{
+    return is_string($value) && preg_match('/\A[a-f0-9]{16,64}\z/', $value) === 1;
+}
+
+function current_tab_id(?string $override = null): string
+{
+    static $resolved = null;
+    if ($override !== null) {
+        $resolved = is_valid_tab_id($override) ? $override : '';
+        return $resolved;
+    }
+
+    if ($resolved !== null) {
+        return $resolved;
+    }
+
+    $candidate = $_POST['_tab'] ?? $_GET['_tab'] ?? '';
+    $resolved = is_valid_tab_id($candidate) ? $candidate : '';
+    return $resolved;
+}
+
+function append_tab_to_url(string $resolvedUrl, string $tabId): string
+{
+    if ($tabId === '') {
+        return $resolvedUrl;
+    }
+
+    $pathOnly = (string) (parse_url($resolvedUrl, PHP_URL_PATH) ?? '');
+    $ext = strtolower(pathinfo($pathOnly, PATHINFO_EXTENSION));
+    if ($ext !== '' && $ext !== 'php') {
+        return $resolvedUrl;
+    }
+
+    if (preg_match('/([?&])_tab=/', $resolvedUrl) === 1) {
+        return $resolvedUrl;
+    }
+
+    $fragment = '';
+    $hashPos = strpos($resolvedUrl, '#');
+    if ($hashPos !== false) {
+        $fragment = substr($resolvedUrl, $hashPos);
+        $resolvedUrl = substr($resolvedUrl, 0, $hashPos);
+    }
+
+    $separator = strpos($resolvedUrl, '?') !== false ? '&' : '?';
+    return $resolvedUrl . $separator . '_tab=' . rawurlencode($tabId) . $fragment;
+}
+
 function url($path) {
     $assetPath = __DIR__ . '/' . basename($path);
-    if (in_array($path, ['includes/buyer-header.css', 'includes/admin-layout.css', 'includes/seller-layout.css', 'includes/site-typography.css', 'includes/cart.js'], true) && is_file($assetPath)) {
+    if (in_array($path, ['includes/buyer-header.css', 'includes/admin-layout.css', 'includes/seller-layout.css', 'includes/site-typography.css', 'includes/interaction.css', 'includes/interaction.js', 'includes/cart.js'], true) && is_file($assetPath)) {
         return BASE_URL . $path . '?v=' . filemtime($assetPath);
     }
 
-    return BASE_URL . $path;
+    return append_tab_to_url(BASE_URL . $path, current_tab_id());
 }
 
 function buyer_destination($destination) {

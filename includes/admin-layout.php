@@ -10,13 +10,17 @@ $adminPages = [
     'reports' => ['Reports', 'admin/reports.php'],
 ];
 ?>
+<script src="<?php echo htmlspecialchars(url('includes/interaction.js'), ENT_QUOTES, 'UTF-8'); ?>" defer></script>
 <div class="admin-shell">
   <header class="admin-masthead">
     <a class="admin-logo" href="<?php echo url('admin/dashboard.php'); ?>">TECH<span>HUB</span></a>
-    <form method="post" action="<?php echo htmlspecialchars(url('auth/logout.php'), ENT_QUOTES, 'UTF-8'); ?>" style="display:inline;margin:0;">
-      <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(function_exists('csrf_token') ? csrf_token() : '', ENT_QUOTES, 'UTF-8'); ?>">
-      <button type="submit" class="admin-logout" style="background:transparent;border:0;padding:0;cursor:pointer;font-family:inherit;">Log out → Home</button>
-    </form>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <a class="admin-logout" href="<?php echo url('index.php?switch=1'); ?>" style="text-decoration:none;">Switch account</a>
+      <form method="post" action="<?php echo htmlspecialchars(url('auth/logout.php'), ENT_QUOTES, 'UTF-8'); ?>" style="display:inline;margin:0;">
+        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(function_exists('csrf_token') ? csrf_token() : '', ENT_QUOTES, 'UTF-8'); ?>">
+        <button type="submit" class="admin-logout" style="background:transparent;border:0;padding:0;cursor:pointer;font-family:inherit;">Log out → Home</button>
+      </form>
+    </div>
   </header>
   <div class="admin-layout">
   <aside class="admin-sidebar">

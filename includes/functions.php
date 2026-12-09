@@ -52,7 +52,7 @@ function csrf_token(): string
 function verify_csrf_token(?string $token): bool
 {
     ensure_session_started();
-    if (!is_string($token) || $token === '' || empty($_SESSION['_csrf_token'])) {
+    if (!is_string($token) || $token === '' || empty($_SESSION['_csrf_token']) || !is_string($_SESSION['_csrf_token'])) {
         return false;
     }
 

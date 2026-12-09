@@ -206,7 +206,7 @@ $heading = $searchTerm !== '' ? $searchTerm : ($activeCategory !== '' ? $activeC
           <?php foreach ($filtered as $pid => $p): ?>
             <div class="product-card">
               <div class="product-tag">Used products</div>
-              <div class="product-img"><img src="<?php echo htmlspecialchars(url($p['images'][0]), ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8'); ?>"></div>
+              <a class="product-img product-image-link" href="<?php echo url('buyer/product-details.php?id=' . urlencode((string) $pid)); ?>"><img src="<?php echo htmlspecialchars(url($p['images'][0]), ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8'); ?>"></a>
               <div class="product-name"><?php echo htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8'); ?></div>
               <div class="product-meta"><span class="price">₱<?php echo number_format($p['price']); ?></span><span class="badge"><?php echo htmlspecialchars($p['condition'], ENT_QUOTES, 'UTF-8'); ?></span></div>
               <div class="bids"><?php echo (int) $p['stock_quantity'] > 0 ? ((int) $p['stock_quantity'] . ' in stock') : 'Out of stock'; ?></div>

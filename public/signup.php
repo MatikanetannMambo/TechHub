@@ -7,6 +7,8 @@ $next = buyer_destination($nextInput);
 $error = '';
 $nameValue = '';
 $emailValue = '';
+$shopNameValue = '';
+$accountRole = 'buyer';
 
 $existingUser = current_user();
 if ($existingUser !== null) {
@@ -16,6 +18,8 @@ if ($existingUser !== null) {
 if (is_post()) {
     $nameValue = trim((string) ($_POST['name'] ?? ''));
     $emailValue = trim((string) ($_POST['email'] ?? ''));
+    $accountRole = ($_POST['account_role'] ?? 'buyer') === 'seller' ? 'seller' : 'buyer';
+    $shopNameValue = trim((string) ($_POST['shop_name'] ?? ''));
     $password = (string) ($_POST['password'] ?? '');
     $passwordConfirmation = (string) ($_POST['password_confirmation'] ?? '');
 
@@ -23,14 +27,24 @@ if (is_post()) {
         $error = 'Your session expired. Please refresh and try again.';
     } elseif ($nameValue === '' || !filter_var($emailValue, FILTER_VALIDATE_EMAIL) || $password === '') {
         $error = 'Enter your name, a valid email address, and a password.';
+    } elseif ($accountRole === 'seller' && $shopNameValue === '') {
+        $error = 'Enter a shop name for your seller account.';
     } elseif ($password !== $passwordConfirmation) {
         $error = 'The password confirmation does not match.';
     } elseif (!isset($_POST['agree'])) {
         $error = 'Please agree to the Terms of Service and Privacy Policy to continue.';
     } else {
-        $result = register_buyer($nameValue, $emailValue, $password);
-        if ($result['ok']) {
-            redirect($next ?: 'buyer/home.php');
+        $rememberMe = !empty($_POST['remember_me']);
+        if ($accountRole === 'seller') {
+            $result = register_seller($nameValue, $shopNameValue, $emailValue, $password, $rememberMe);
+            if ($result['ok']) {
+                redirect('seller/dashboard.php');
+            }
+        } else {
+            $result = register_buyer($nameValue, $emailValue, $password, $rememberMe);
+            if ($result['ok']) {
+                redirect($next ?: 'buyer/home.php');
+            }
         }
         $error = $result['error'];
     }
@@ -64,7 +78,7 @@ $loginUrl = url('index.php' . ($next !== '' ? '?next=' . rawurlencode($next) : '
   .register-card { background: #fff; border-radius: 8px; padding: 32px; width: 360px; flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
   .register-card h2 { font-size: 22px; margin-bottom: 20px; }
   .register-card label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; }
-  .register-card input[type="text"], .register-card input[type="email"], .register-card input[type="password"] { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; margin-bottom: 16px; background: #f7f7f7; }
+  .register-card input[type="text"], .register-card input[type="email"], .register-card input[type="password"], .register-card select { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; margin-bottom: 16px; background: #f7f7f7; }
   .checkbox-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: #555; margin-bottom: 18px; line-height: 1.4; }
   .checkbox-row input { margin-top: 2px; }
   .checkbox-row a { color: #2e8b57; text-decoration: none; }
@@ -87,6 +101,7 @@ $loginUrl = url('index.php' . ($next !== '' ? '?next=' . rawurlencode($next) : '
   .btn-learn { background-color: #f0a500; color: #1f3d2b; border: none; padding: 10px 18px; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
 </style>
 <link rel="stylesheet" href="<?php echo htmlspecialchars(url('includes/site-typography.css'), ENT_QUOTES, 'UTF-8'); ?>">
+<script src="<?php echo htmlspecialchars(url('includes/interaction.js'), ENT_QUOTES, 'UTF-8'); ?>" defer></script>
 </head>
 <body>
 
@@ -120,6 +135,15 @@ $loginUrl = url('index.php' . ($next !== '' ? '?next=' . rawurlencode($next) : '
       <form method="post" action="">
         <input type="hidden" name="csrf_token" value="<?php echo e(csrf_token()); ?>">
         <input type="hidden" name="next" value="<?php echo e($next); ?>">
+        <label for="register-role">Account Type</label>
+        <select id="register-role" name="account_role">
+          <option value="buyer"<?php echo $accountRole === 'buyer' ? ' selected' : ''; ?>>Buyer</option>
+          <option value="seller"<?php echo $accountRole === 'seller' ? ' selected' : ''; ?>>Seller</option>
+        </select>
+        <div id="seller-shop-wrap" style="<?php echo $accountRole === 'seller' ? '' : 'display:none;'; ?>">
+          <label for="register-shop-name">Shop Name</label>
+          <input id="register-shop-name" name="shop_name" type="text" value="<?php echo e($shopNameValue); ?>" placeholder="Enter your shop name"<?php echo $accountRole === 'seller' ? ' required' : ''; ?>>
+        </div>
         <label for="register-name">Name</label>
         <input id="register-name" name="name" type="text" value="<?php echo e($nameValue); ?>" placeholder="Enter your name" required>
         <label for="register-email">Email</label>
@@ -129,6 +153,10 @@ $loginUrl = url('index.php' . ($next !== '' ? '?next=' . rawurlencode($next) : '
         <label for="register-password-confirmation">Confirm Password</label>
         <input id="register-password-confirmation" name="password_confirmation" type="password" placeholder="Re-enter your password" required>
         <div class="checkbox-row">
+          <input id="register-remember" name="remember_me" type="checkbox" value="1">
+          <span><label for="register-remember" style="display:inline; font-weight:normal;">Remember me on this browser (30 days)</label></span>
+        </div>
+        <div class="checkbox-row">
           <input id="register-agree" name="agree" type="checkbox" required>
           <span><label for="register-agree" style="display:inline; font-weight:normal;">I agree to the</label> <a href="<?php echo url('public/terms.php'); ?>">Terms of Service</a> and have read the <a href="<?php echo url('public/privacy.php'); ?>">Privacy Policy</a></span>
         </div>
@@ -137,6 +165,21 @@ $loginUrl = url('index.php' . ($next !== '' ? '?next=' . rawurlencode($next) : '
       <div class="already">
         Already registered? <a href="<?php echo htmlspecialchars($loginUrl, ENT_QUOTES, 'UTF-8'); ?>">Log in →</a>
       </div>
+      <script>
+        (function () {
+          var roleSelect = document.getElementById('register-role');
+          var shopWrap = document.getElementById('seller-shop-wrap');
+          var shopInput = document.getElementById('register-shop-name');
+          if (!roleSelect || !shopWrap || !shopInput) return;
+          function syncRoleField() {
+            var isSeller = roleSelect.value === 'seller';
+            shopWrap.style.display = isSeller ? '' : 'none';
+            shopInput.required = isSeller;
+          }
+          roleSelect.addEventListener('change', syncRoleField);
+          syncRoleField();
+        }());
+      </script>
     </div>
 
     <div class="actions-card">

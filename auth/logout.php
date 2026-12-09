@@ -14,5 +14,9 @@ if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('Pragma: no-cache');
-logout_user();
-redirect('index.php');
+if (($_POST['logout_scope'] ?? '') === 'all') {
+    logout_all_accounts();
+} else {
+    logout_user(true);
+}
+redirect('index.php?logged_out=1');

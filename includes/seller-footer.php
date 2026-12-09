@@ -1,4 +1,5 @@
 <footer class="seller-footer">
+  <script src="<?php echo htmlspecialchars(url('includes/interaction.js'), ENT_QUOTES, 'UTF-8'); ?>" defer></script>
   <div class="seller-footer-section">
     <h2>Privacy &amp; Legal</h2>
     <span class="seller-footer-static">Privacy Policy</span>

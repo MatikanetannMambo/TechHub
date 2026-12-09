@@ -103,6 +103,7 @@ if ($selectedConditions !== []) {
   .btn-learn { background-color: #f0a500; color: #1f3d2b; border: none; padding: 10px 18px; border-radius: 4px; font-size: 13px; font-weight: bold; cursor: pointer; }
 </style>
 <link rel="stylesheet" href="<?php echo htmlspecialchars(url('includes/site-typography.css'), ENT_QUOTES, 'UTF-8'); ?>">
+<script src="<?php echo htmlspecialchars(url('includes/interaction.js'), ENT_QUOTES, 'UTF-8'); ?>" defer></script>
 </head>
 <body>
   <div class="header">
@@ -200,7 +201,7 @@ if ($selectedConditions !== []) {
           <?php foreach ($filtered as $pid => $p): ?>
             <div class="product-card">
               <div class="product-tag"><?php echo htmlspecialchars($p['category'], ENT_QUOTES, 'UTF-8'); ?></div>
-              <div class="product-img"><img src="<?php echo htmlspecialchars(url($p['images'][0]), ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8'); ?>"></div>
+              <a class="product-img product-image-link" href="<?php echo url('public/product-details.php?id=' . urlencode((string) $pid)); ?>"><img src="<?php echo htmlspecialchars(url($p['images'][0]), ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8'); ?>"></a>
               <div class="product-name"><?php echo htmlspecialchars($p['name'], ENT_QUOTES, 'UTF-8'); ?></div>
               <div class="product-meta"><span class="price">₱<?php echo number_format($p['price']); ?></span><span class="badge"><?php echo htmlspecialchars($p['condition'], ENT_QUOTES, 'UTF-8'); ?></span></div>
               <div class="bids"><?php echo (int) $p['stock_quantity'] > 0 ? ((int) $p['stock_quantity'] . ' in stock') : 'Out of stock'; ?></div>

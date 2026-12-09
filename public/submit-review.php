@@ -37,6 +37,7 @@ if ($u && $u['role'] === 'buyer') {
   @media (max-width: 760px) { .header { flex-wrap: wrap; padding: 14px 18px; } .header-center { flex-basis: 100%; order: 3; } .nav { flex-wrap: wrap; gap: 16px; padding: 14px 18px; } .review-page { padding: 28px 18px; } .footer { padding: 28px 18px; } }
 </style>
 <link rel="stylesheet" href="<?php echo htmlspecialchars(url('includes/site-typography.css'), ENT_QUOTES, 'UTF-8'); ?>">
+<script src="<?php echo htmlspecialchars(url('includes/interaction.js'), ENT_QUOTES, 'UTF-8'); ?>" defer></script>
 </head>
 <body>
   <header class="header">

@@ -63,16 +63,43 @@ function get_recent_activity_logs(int $limit = 15): array
 
 function get_all_users_admin(?string $roleFilter = null): array
 {
-    $sql = 'SELECT id, full_name, email, role, status, phone, last_login_at, created_at FROM users';
+    $sql = 'SELECT u.id, u.full_name, u.email, u.role, u.status, u.phone, u.last_login_at, u.created_at, sp.shop_name
+            FROM users u
+            LEFT JOIN seller_profiles sp ON sp.user_id = u.id';
     $params = [];
     if ($roleFilter !== null && in_array($roleFilter, ['buyer', 'seller', 'admin'], true)) {
-        $sql .= ' WHERE role = :role';
+        $sql .= ' WHERE u.role = :role';
         $params[':role'] = $roleFilter;
     }
-    $sql .= ' ORDER BY created_at DESC, id DESC';
+    $sql .= ' ORDER BY u.created_at DESC, u.id DESC';
     $stmt = db()->prepare($sql);
     $stmt->execute($params);
     return $stmt->fetchAll();
+}
+
+function create_seller_account_admin(
+    int $adminId,
+    string $fullName,
+    string $shopName,
+    string $email,
+    string $password,
+    string $contactPhone = '',
+    string $status = 'active'
+): array {
+    $res = create_seller_account($fullName, $shopName, $email, $password, $contactPhone, $status, false);
+    if (!$res['ok'] || !$res['user']) {
+        return $res;
+    }
+
+    $created = $res['user'];
+    log_activity(
+        $adminId,
+        'user.seller_created',
+        'user',
+        (int) $created['id'],
+        "Created seller account {$created['full_name']} ({$shopName})"
+    );
+    return $res;
 }
 
 function update_user_status_admin(int $adminId, int $targetUserId, string $newStatus): array
@@ -93,6 +120,10 @@ function update_user_status_admin(int $adminId, int $targetUserId, string $newSt
 
     db()->prepare('UPDATE users SET status = :status WHERE id = :id')
         ->execute([':status' => $newStatus, ':id' => $targetUserId]);
+
+    if ($newStatus !== 'active' && function_exists('revoke_all_user_remembered_logins')) {
+        revoke_all_user_remembered_logins($targetUserId);
+    }
 
     log_activity($adminId, 'user.status_updated', 'user', $targetUserId, "Changed {$user['full_name']} status to {$newStatus}");
     return ['ok' => true, 'error' => ''];

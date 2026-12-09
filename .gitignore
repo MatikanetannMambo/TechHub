@@ -4,6 +4,7 @@
 config/database.local.php
 *CREDENTIALS*.txt
 /private/
+/techhub_database.sql
 *.sql
 !database/schema.sql
 !database/migrations/*.sql

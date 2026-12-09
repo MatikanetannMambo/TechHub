@@ -42,6 +42,7 @@ $buyerNavItems = [
   <div class="buyer-header-actions">
     <div class="buyer-account-actions">
       <a class="buyer-profile-link" href="<?php echo url('buyer/account.php'); ?>">Profile</a>
+      <a class="buyer-profile-link" href="<?php echo url('index.php?switch=1'); ?>">Switch account</a>
       <form method="post" action="<?php echo htmlspecialchars(url('auth/logout.php'), ENT_QUOTES, 'UTF-8'); ?>" style="display:inline;margin:0;">
         <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(function_exists('csrf_token') ? csrf_token() : '', ENT_QUOTES, 'UTF-8'); ?>">
         <button type="submit" class="buyer-logout-link" style="background:transparent;cursor:pointer;font-family:inherit;">Log out</button>
@@ -55,3 +56,4 @@ $buyerNavItems = [
   <?php endforeach; ?>
 </nav>
 <script src="<?php echo htmlspecialchars(url('includes/cart.js'), ENT_QUOTES, 'UTF-8'); ?>" defer></script>
+<script src="<?php echo htmlspecialchars(url('includes/interaction.js'), ENT_QUOTES, 'UTF-8'); ?>" defer></script>
